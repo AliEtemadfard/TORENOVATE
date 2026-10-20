@@ -7,9 +7,9 @@ import { quoteHref } from "@/lib/navigation";
 
 export default async function ServiceDetailPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const service = getService(slug);
+  const service = await getService(slug);
   if (!service) notFound();
-  const relatedProjects = getProjectsForService(service.slug);
+  const relatedProjects = await getProjectsForService(service.slug);
   return (
     <>
       <Breadcrumbs items={[{ label: "Home", href: "/" }, { label: "Services", href: "/services" }, { label: service.title }]} />

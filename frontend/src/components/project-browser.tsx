@@ -10,7 +10,7 @@ export function ProjectBrowser({ projects, services, category }: {
 }) {
   const validCategory = services.some((service) => service.slug === category);
   const selected = validCategory ? category : undefined;
-  const shownProjects = selected ? projects.filter((project) => project.serviceSlug === selected) : projects;
+  const shownProjects = selected ? projects.filter((project) => project.categorySlug === selected || project.serviceSlug === selected) : projects;
   const filters = [{ slug: "", title: "All projects" }, ...services];
 
   return (

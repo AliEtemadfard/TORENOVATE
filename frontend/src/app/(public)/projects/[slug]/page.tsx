@@ -1,3 +1,4 @@
+/* eslint-disable @next/next/no-img-element */
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
@@ -8,22 +9,22 @@ import type { ProjectImage } from "@/types/content";
 
 function ImageSection({ title, labels }: { title: string; labels: ProjectImage[] }) {
   if (!labels.length) return null;
-  return <Section title={title} tone="muted"><div className="image-grid">{labels.map((image) => <PlaceholderImage key={image.label} label={image.label} />)}</div></Section>;
+  return <Section title={title} tone="muted"><div className="image-grid">{labels.map((image) => image.url ? <img className="cms-photo" key={image.url} src={image.url} alt={image.label} /> : <PlaceholderImage key={image.label} label={image.label} />)}</div></Section>;
 }
 
 export default async function ProjectDetailPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const project = getProject(slug);
+  const project = await getProject(slug);
   if (!project) notFound();
-  const service = getService(project.serviceSlug);
-  const relatedProjects = getProjectsForService(project.serviceSlug).filter((item) => item.slug !== project.slug).slice(0, 3);
+  const service = await getService(project.serviceSlug);
+  const relatedProjects = (await getProjectsForService(project.serviceSlug)).filter((item) => item.slug !== project.slug).slice(0, 3);
   return (
     <>
       <Breadcrumbs items={[{ label: "Home", href: "/" }, { label: "Projects", href: "/projects" }, { label: project.title }]} />
       <PageHero eyebrow={project.category} title={project.title}>
         <p className="lead">{project.location}</p>
         <Link className="button" href={quoteHref({ project: project.slug })}>Request a Similar Project</Link>
-        <PlaceholderImage label={`${project.title} hero`} tall />
+        {project.afterImages[0]?.url ? <img className="cms-photo cms-photo--hero" src={project.afterImages[0].url} alt={project.afterImages[0].label} /> : <PlaceholderImage label={`${project.title} hero`} tall />}
       </PageHero>
       <Section title="Project overview"><p className="lead">{project.description}</p></Section>
       <Section title="Scope of work" tone="muted"><ul className="check-list">{project.scope.map((item) => <li key={item}>{item}</li>)}</ul></Section>

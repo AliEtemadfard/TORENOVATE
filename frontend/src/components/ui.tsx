@@ -1,3 +1,4 @@
+/* eslint-disable @next/next/no-img-element */
 import Link from "next/link";
 import type { ReactNode } from "react";
 
@@ -34,7 +35,7 @@ export function ServiceCard({ service }: { service: Service }) {
 }
 
 export function ProjectCard({ project }: { project: Project }) {
-  return <article className="card project-card"><PlaceholderImage label={project.category} /><p className="eyebrow">{project.category}</p><h3><Link href={`/projects/${project.slug}`}>{project.title} <span aria-hidden="true">→</span></Link></h3><p className="project-location">{project.location}</p><p>{project.summary}</p></article>;
+  return <article className="card project-card">{project.afterImages[0]?.url ? <img className="cms-photo" src={project.afterImages[0].url} alt={project.afterImages[0].label} /> : <PlaceholderImage label={project.category} />}<p className="eyebrow">{project.category}</p><h3><Link href={`/projects/${project.slug}`}>{project.title} <span aria-hidden="true">→</span></Link></h3><p className="project-location">{project.location}</p><p>{project.summary}</p></article>;
 }
 
 export function ProcessSteps() {

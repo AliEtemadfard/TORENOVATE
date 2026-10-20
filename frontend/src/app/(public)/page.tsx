@@ -1,15 +1,16 @@
 import Link from "next/link";
 
-import { getProjects, getServices } from "@/lib/content";
+import { getPageContent, getProjects, getServices } from "@/lib/content";
 import { CTASection, PageHero, ProcessSteps, ProjectCard, Section, ServiceCard } from "@/components/ui";
 
-export default function HomePage() {
-  const projects = getProjects();
-  const services = getServices();
+export default async function HomePage() {
+  const projects = await getProjects();
+  const services = await getServices();
+  const content = await getPageContent("home");
   return (
     <>
-      <PageHero eyebrow="General contractor / renovation company" title="Plan your renovation with one coordinated team.">
-        <p className="lead">A clear, clickable prototype for exploring TORENOVATE&apos;s services, project work, process, and quote journey.</p>
+      <PageHero eyebrow="General contractor / renovation company" title={content?.headline || "Plan your renovation with one coordinated team."}>
+        <p className="lead">{content?.intro || "Explore TORENOVATE services, work and our renovation process."}</p>
         <div className="button-row"><Link className="button" href="/contact">Request a Quote</Link><Link className="button button--secondary" href="/projects">View Projects</Link></div>
       </PageHero>
       <Section title="A general contractor for connected renovation projects"><p className="lead">TORENOVATE is positioned to coordinate renovation work across the scope of your home, rather than treating each trade as a separate service.</p><Link href="/about">Learn more about TORENOVATE →</Link></Section>

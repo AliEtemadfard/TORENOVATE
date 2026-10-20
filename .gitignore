@@ -31,6 +31,9 @@ build/
 venv/
 env/
 
+# CMS uploads (keep private binary files out of git)
+backend/uploads/
+
 # Conda
 .conda/
 conda-meta/

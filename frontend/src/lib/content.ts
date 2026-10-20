@@ -1,24 +1,46 @@
-// Server-side content access. Replace this source with FastAPI reads when the
-// API contract is agreed; keep mock records out of interactive components.
-import { projects } from "@/data/projects";
-import { services } from "@/data/services";
+// The public website reads CMS content server-side when CMS_API_URL is configured.
+// Without it, the original local mock fixtures remain available for prototype review.
+import { projects as mockProjects } from "@/data/projects";
+import { services as mockServices } from "@/data/services";
+import type { Project, Service } from "@/types/content";
 
-export function getServices() {
-  return services;
+const apiBase = process.env.CMS_API_URL?.replace(/\/$/, "");
+
+type ManagedPage = { key: string; headline: string; intro: string; body: string };
+
+async function apiGet<T>(path: string, optional = false): Promise<T | null> {
+  if (!apiBase) return null;
+  const response = await fetch(`${apiBase}${path}`, { cache: "no-store" });
+  if (response.status === 404 && optional) return null;
+  if (!response.ok) {
+    throw new Error(`TORENOVATE CMS request failed (${response.status}) for ${path}`);
+  }
+  return (await response.json()) as T;
 }
 
-export function getService(slug: string) {
-  return services.find((service) => service.slug === slug);
+export async function getServices(): Promise<Service[]> {
+  if (!apiBase) return mockServices;
+  return (await apiGet<Service[]>("/services")) ?? [];
 }
 
-export function getProjects() {
-  return projects;
+export async function getService(slug: string): Promise<Service | undefined> {
+  return (await getServices()).find((service) => service.slug === slug);
 }
 
-export function getProject(slug: string) {
-  return projects.find((project) => project.slug === slug);
+export async function getProjects(): Promise<Project[]> {
+  if (!apiBase) return mockProjects;
+  return (await apiGet<Project[]>("/projects")) ?? [];
 }
 
-export function getProjectsForService(serviceSlug: string) {
-  return projects.filter((project) => project.serviceSlug === serviceSlug);
+export async function getProject(slug: string): Promise<Project | undefined> {
+  return (await getProjects()).find((project) => project.slug === slug);
+}
+
+export async function getProjectsForService(serviceSlug: string): Promise<Project[]> {
+  return (await getProjects()).filter((project) => project.serviceSlug === serviceSlug);
+}
+
+export async function getPageContent(key: string): Promise<ManagedPage | null> {
+  if (!apiBase) return null;
+  return await apiGet<ManagedPage>(`/pages/${encodeURIComponent(key)}`, true);
 }

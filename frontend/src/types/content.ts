@@ -1,4 +1,4 @@
-// Public view types. These are not the future database schema.
+// Shared public view types. Independent from the backend ORM models.
 export type Service = {
   slug: string;
   title: string;
@@ -8,7 +8,7 @@ export type Service = {
   capabilities: string[];
 };
 
-export type ProjectImage = { label: string };
+export type ProjectImage = { label: string; url?: string };
 
 export type Project = {
   slug: string;

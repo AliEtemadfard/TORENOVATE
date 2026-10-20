@@ -1,4 +1,4 @@
-"""Import future mapped models here so Alembic can discover their metadata.
+"""Register business models for ORM and Alembic migrations."""
+from app.models.cms import Category, PageContent, Project, ProjectImage, Service
 
-Business models will be added only after their schemas are agreed.
-"""
+__all__ = ["Category", "PageContent", "Project", "ProjectImage", "Service"]

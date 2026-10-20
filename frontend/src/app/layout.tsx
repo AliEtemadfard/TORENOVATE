@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import "@/styles/globals.css";
+import "@/styles/cms-photo.css";
 
 export const metadata: Metadata = {
   title: "TORENOVATE | Public website prototype",

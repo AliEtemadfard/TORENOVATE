@@ -22,7 +22,14 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
     <>
       <Breadcrumbs items={[{ label: "Home", href: "/" }, { label: "Projects", href: "/projects" }, { label: project.title }]} />
       <PageHero eyebrow={project.category} title={project.title}>
-        <p className="lead">{project.location}</p>
+        
+      {project.summary && (
+        <p className="lead">{project.summary}</p>
+      )}
+
+      {project.location && (
+        <p className="project-location">{project.location}</p>
+      )}
         <Link className="button" href={quoteHref({ project: project.slug })}>Request a Similar Project</Link>
         {project.afterImages[0]?.url ? <img className="cms-photo cms-photo--hero" src={project.afterImages[0].url} alt={project.afterImages[0].label} /> : <PlaceholderImage label={`${project.title} hero`} tall />}
       </PageHero>

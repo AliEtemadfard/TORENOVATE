@@ -1,3 +1,5 @@
+import type { Metadata } from "next";
+import { projectMetadata } from "@/lib/seo";
 /* eslint-disable @next/next/no-img-element */
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -10,6 +12,13 @@ import type { ProjectImage } from "@/types/content";
 function ImageSection({ title, labels }: { title: string; labels: ProjectImage[] }) {
   if (!labels.length) return null;
   return <Section title={title} tone="muted"><div className="image-grid">{labels.map((image) => image.url ? <img className="cms-photo" key={image.url} src={image.url} alt={image.label} /> : <PlaceholderImage key={image.label} label={image.label} />)}</div></Section>;
+}
+
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const { slug } = await params;
+  const project = await getProject(slug);
+  if (!project) notFound();
+  return projectMetadata(project);
 }
 
 export default async function ProjectDetailPage({ params }: { params: Promise<{ slug: string }> }) {

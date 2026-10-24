@@ -31,6 +31,8 @@ def service_out(service: Service) -> dict:
         "description": service.description,
         "includes": lines(service.includes_text),
         "capabilities": lines(service.capabilities_text),
+        "seoTitle": service.seo_title,
+        "seoDescription": service.seo_description,
     }
 
 
@@ -60,6 +62,8 @@ def project_out(request: Request, project: Project) -> dict:
         "description": project.description,
         "scope": lines(project.scope_text),
         "featured": project.featured,
+        "seoTitle": project.seo_title,
+        "seoDescription": project.seo_description,
         "beforeImages": galleries["before"],
         "duringImages": galleries["during"],
         "afterImages": galleries["after"],
@@ -89,7 +93,14 @@ def public_page(key: str, db: Session = Depends(session_dep)) -> dict:
     page = db.scalar(select(PageContent).where(PageContent.page_key == key, PageContent.published.is_(True)))
     if page is None:
         raise HTTPException(status_code=404, detail="Page content not published")
-    return {"key": page.page_key, "headline": page.headline, "intro": page.intro, "body": page.body}
+    return {
+        "key": page.page_key,
+        "headline": page.headline,
+        "intro": page.intro,
+        "body": page.body,
+        "seoTitle": page.seo_title,
+        "seoDescription": page.seo_description,
+    }
 
 
 @router.get("/media/{key:path}", name="public_project_image")

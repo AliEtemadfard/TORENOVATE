@@ -1,7 +1,15 @@
+import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import Link from "next/link";
 
 import { getPageContent, getProjects } from "@/lib/content";
 import { CTASection, PageHero, ProjectCard, Section } from "@/components/ui";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const content = await getPageContent("about");
+  return pageMetadata("/about", "About Our Renovation Company",
+    "Learn about TORENOVATE and our approach to general contracting and renovations.", content);
+}
 
 export default async function AboutPage() {
   const projects = await getProjects();

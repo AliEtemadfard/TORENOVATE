@@ -1,5 +1,13 @@
-import { getProjects, getServices } from "@/lib/content";
+import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
+import { getProjects, getServices, getPageContent } from "@/lib/content";
 import { CTASection, PageHero, ProjectCard, Section, ServiceCard } from "@/components/ui";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const content = await getPageContent("services");
+  return pageMetadata("/services", "Renovation Services",
+    "Explore general contracting, basement, bathroom, kitchen, interior and exterior renovation services.", content);
+}
 
 export default async function ServicesPage() {
   const projects = await getProjects();

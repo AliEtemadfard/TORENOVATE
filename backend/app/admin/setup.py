@@ -3,7 +3,7 @@ from pathlib import Path
 
 from fastapi import FastAPI
 from starlette.middleware.sessions import SessionMiddleware
-from starlette_admin import EnumField, ImageField
+from starlette_admin import EnumField, ImageField, StringField, TextAreaField
 from starlette_admin.contrib.sqla import Admin, ModelView
 from starlette_admin.storage import LocalStorage
 
@@ -13,8 +13,24 @@ from app.db.session import get_engine
 from app.models.cms import Category, PageContent, Project, ProjectImage, Service
 
 
+def seo_override_fields():
+    # Not required: content managers can leave these advanced fields blank.
+    return [
+        StringField(
+            "seo_title", label="Advanced: custom SEO title (optional)",
+            help_text="Leave blank: generated automatically from the page or project title.",
+            exclude_from_list=True,
+        ),
+        TextAreaField(
+            "seo_description", label="Advanced: custom SEO description (optional)",
+            help_text="Leave blank: generated automatically from the real project or service description.",
+            rows=3, exclude_from_list=True,
+        ),
+    ]
+
+
 class ServiceView(ModelView):
-    fields = ["id", "slug", "title", "short_description", "description", "includes_text", "capabilities_text", "published"]
+    fields = ["id", "slug", "title", "short_description", "description", "includes_text", "capabilities_text", *seo_override_fields(), "published"]
     searchable_fields = ["title", "slug"]
     exclude_fields_from_create = ["id"]
     exclude_fields_from_edit = ["id"]
@@ -29,7 +45,7 @@ class CategoryView(ModelView):
 
 
 class ProjectView(ModelView):
-    fields = ["id", "title", "slug", "service", "category", "location", "summary", "description", "scope_text", EnumField("status", choices=[("draft", "Draft"), ("published", "Published"), ("hidden", "Hidden"), ("archived", "Archived")]), "featured", "seo_title", "seo_description"]
+    fields = ["id", "title", "slug", "service", "category", "location", "summary", "description", "scope_text", EnumField("status", choices=[("draft", "Draft"), ("published", "Published"), ("hidden", "Hidden"), ("archived", "Archived")]), "featured", *seo_override_fields()]
     searchable_fields = ["title", "slug", "location"]
     exclude_fields_from_create = ["id"]
     exclude_fields_from_edit = ["id"]
@@ -43,7 +59,7 @@ class ImageView(ModelView):
 
 
 class PageContentView(ModelView):
-    fields = ["id", "page_key", "headline", "intro", "body", "seo_title", "seo_description", "published"]
+    fields = ["id", "page_key", "headline", "intro", "body", *seo_override_fields(), "published"]
     exclude_fields_from_create = ["id"]
     exclude_fields_from_edit = ["id"]
 

@@ -6,6 +6,8 @@ export type Service = {
   description: string;
   includes: string[];
   capabilities: string[];
+  seoTitle?: string;
+  seoDescription?: string;
 };
 
 export type ProjectImage = { label: string; url?: string };
@@ -21,6 +23,8 @@ export type Project = {
   description: string;
   scope: string[];
   featured: boolean;
+  seoTitle?: string;
+  seoDescription?: string;
   beforeImages: ProjectImage[];
   duringImages: ProjectImage[];
   afterImages: ProjectImage[];

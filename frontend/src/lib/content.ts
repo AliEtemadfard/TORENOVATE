@@ -6,7 +6,7 @@ import type { Project, Service } from "@/types/content";
 
 const apiBase = process.env.CMS_API_URL?.replace(/\/$/, "");
 
-type ManagedPage = { key: string; headline: string; intro: string; body: string };
+type ManagedPage = { key: string; headline: string; intro: string; body: string; seoTitle?: string; seoDescription?: string };
 
 async function apiGet<T>(path: string, optional = false): Promise<T | null> {
   if (!apiBase) return null;

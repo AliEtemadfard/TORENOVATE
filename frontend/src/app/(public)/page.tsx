@@ -1,7 +1,17 @@
+import type { Metadata } from "next";
+import { pageMetadata, withServiceArea } from "@/lib/seo";
 import Link from "next/link";
 
 import { getPageContent, getProjects, getServices } from "@/lib/content";
 import { CTASection, PageHero, ProcessSteps, ProjectCard, Section, ServiceCard } from "@/components/ui";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const content = await getPageContent("home");
+  return pageMetadata(
+    "/", withServiceArea("Home Renovation & General Contracting"),
+    "Explore TORENOVATE home renovation services, completed projects and our process.", content
+  );
+}
 
 export default async function HomePage() {
   const projects = await getProjects();

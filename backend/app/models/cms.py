@@ -22,6 +22,9 @@ class Service(Base):
     description: Mapped[str] = mapped_column(Text, default="")
     includes_text: Mapped[str] = mapped_column(Text, default="")
     capabilities_text: Mapped[str] = mapped_column(Text, default="")
+    # Optional advanced overrides; blank values use automatic SEO templates.
+    seo_title: Mapped[str] = mapped_column(String(250), default="")
+    seo_description: Mapped[str] = mapped_column(Text, default="")
     published: Mapped[bool] = mapped_column(Boolean, default=False)
     projects: Mapped[list["Project"]] = relationship(back_populates="service")
 

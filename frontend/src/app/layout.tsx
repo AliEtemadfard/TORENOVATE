@@ -1,11 +1,14 @@
 import type { Metadata } from "next";
+import { searchIndexingEnabled, siteOrigin } from "@/lib/seo";
 
 import "@/styles/globals.css";
 import "@/styles/cms-photo.css";
 
 export const metadata: Metadata = {
-  title: "TORENOVATE | Public website prototype",
-  description: "TORENOVATE public website information architecture prototype",
+  metadataBase: new URL(siteOrigin),
+  title: "TORENOVATE | Home Renovation & General Contracting",
+  description: "Explore renovation services, real projects and the renovation process at TORENOVATE.",
+  robots: { index: searchIndexingEnabled, follow: searchIndexingEnabled },
 };
 
 export default function RootLayout({

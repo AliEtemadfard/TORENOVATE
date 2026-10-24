@@ -1,3 +1,5 @@
+import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import Link from "next/link";
 
 import { getPageContent, getProjects } from "@/lib/content";
@@ -10,6 +12,12 @@ const details = [
   ["Construction", "Coordinate the renovation work, trades, and site progress."],
   ["Handover", "Review the completed work and transition the space back to you."],
 ];
+
+export async function generateMetadata(): Promise<Metadata> {
+  const content = await getPageContent("process");
+  return pageMetadata("/process", "Our Renovation Process",
+    "Understand the renovation process from consultation through construction and handover.", content);
+}
 
 export default async function ProcessPage() {
   const projects = await getProjects();

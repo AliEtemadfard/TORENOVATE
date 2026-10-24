@@ -1,8 +1,18 @@
+import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import { ProjectBrowser } from "@/components/project-browser";
 import { CTASection, PageHero, Section } from "@/components/ui";
-import { getProjects, getServices } from "@/lib/content";
+import { getProjects, getServices, getPageContent } from "@/lib/content";
 import { getQueryValue } from "@/lib/navigation";
 import type { SearchParams } from "@/types/content";
+
+export async function generateMetadata({ searchParams }: { searchParams: Promise<SearchParams> }): Promise<Metadata> {
+  const content = await getPageContent("projects");
+  const query = await searchParams;
+  return pageMetadata("/projects", "Renovation Project Portfolio",
+    "Explore TORENOVATE renovation projects and before, during and after photographs.",
+    content, Object.keys(query).length > 0);
+}
 
 export default async function ProjectsPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const params = await searchParams;

@@ -1,9 +1,18 @@
+import type { Metadata } from "next";
+import { serviceMetadata } from "@/lib/seo";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { Breadcrumbs, CTASection, PageHero, PlaceholderImage, ProjectCard, Section } from "@/components/ui";
 import { getProjectsForService, getService } from "@/lib/content";
 import { quoteHref } from "@/lib/navigation";
+
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const { slug } = await params;
+  const service = await getService(slug);
+  if (!service) notFound();
+  return serviceMetadata(service);
+}
 
 export default async function ServiceDetailPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;

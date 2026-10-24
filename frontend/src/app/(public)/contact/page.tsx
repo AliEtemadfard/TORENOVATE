@@ -1,3 +1,5 @@
+import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import Link from "next/link";
 
 import { QuoteForm } from "@/components/quote-form";
@@ -5,6 +7,14 @@ import { PageHero, Section } from "@/components/ui";
 import { getPageContent, getProject, getService, getServices } from "@/lib/content";
 import { getQueryValue } from "@/lib/navigation";
 import type { SearchParams } from "@/types/content";
+
+export async function generateMetadata({ searchParams }: { searchParams: Promise<SearchParams> }): Promise<Metadata> {
+  const content = await getPageContent("contact");
+  const query = await searchParams;
+  return pageMetadata("/contact", "Request a Renovation Quote",
+    "Contact TORENOVATE to discuss your renovation plans and request a quote.",
+    content, Object.keys(query).length > 0);
+}
 
 export default async function ContactPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const params = await searchParams;

@@ -5,10 +5,10 @@ import { usePathname } from "next/navigation";
 import { useRef, useState } from "react";
 
 const links = [
-  ["Services", "/services"],
-  ["Projects", "/projects"],
-  ["Our Process", "/process"],
   ["About", "/about"],
+  ["Our Process", "/process"],
+  ["Projects", "/projects"],
+  ["Services", "/services"],
 ] as const;
 
 export function SiteHeader() {

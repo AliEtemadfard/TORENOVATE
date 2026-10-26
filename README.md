@@ -1,41 +1,174 @@
-# TORENOVATE
+# TORENOVATE Website Preview
 
-TORENOVATE is a custom website for a Canadian general contracting and renovation
-company. The repository contains a clickable public website prototype and the
-FastAPI/PostgreSQL foundation. The public routes, service/project relationships,
-and quote journey can be reviewed now. Project records and images are illustrative;
-the quote form does not send or save information. Business APIs and the admin
-dashboard will be implemented in explicitly scoped steps.
+This guide explains how to open the TORENOVATE website on a Windows computer.
+No coding knowledge is required.
 
-## Repository structure
+## What you can view
 
-```text
-frontend/  Next.js, React, TypeScript, and the App Router
-backend/   FastAPI, settings, API versioning, and database infrastructure
-docs/      Architecture and project decisions
+The preview includes:
+
+- the home page;
+- renovation services and service details;
+- project examples and project filters;
+- the renovation process;
+- the About page;
+- the contact and quote-request preview;
+- desktop and mobile layouts.
+
+This is a local preview. The example projects and image placeholders are not
+final customer content, and the quote form does not send or save information.
+
+## What you need
+
+You only need:
+
+1. The TORENOVATE project folder.
+2. Windows 10 or Windows 11.
+3. A current **Node.js LTS** version from [nodejs.org](https://nodejs.org/).
+4. An internet connection for the first installation.
+
+You do **not** need Python, PostgreSQL, or the backend to view the website
+preview.
+
+## First-time setup
+
+### 1. Prepare the project folder
+
+If you received the project as a ZIP file, extract it first. Open the extracted
+folder and make sure it contains a folder named `frontend`.
+
+### 2. Open PowerShell in the project folder
+
+In File Explorer:
+
+1. Open the main TORENOVATE project folder.
+2. Click the address bar at the top.
+3. Type `powershell`.
+4. Press **Enter**.
+
+A blue or black PowerShell window will open in the correct folder.
+
+### 3. Check Node.js
+
+Copy and run:
+
+```powershell
+node --version
+npm --version
 ```
 
-The applications run independently during development. The browser loads the
-Next.js frontend, which will call the versioned FastAPI API under `/api/v1`.
-FastAPI will use PostgreSQL through SQLAlchemy and Alembic once business models
-are defined in Step 2.
+If both commands show version numbers, continue to the next step.
 
-```text
-Browser -> Next.js frontend -> FastAPI /api/v1 -> PostgreSQL
+If Windows says that `node` or `npm` is not recognized, install the current
+Node.js LTS version, close PowerShell, and open it again.
+
+### 4. Install and start the website
+
+Copy these commands into PowerShell one line at a time:
+
+```powershell
+Set-Location .\frontend
+npm ci
+npm run dev
 ```
 
-## Local development
+The first installation can take a few minutes. When the website is ready, the
+terminal will show a local address, normally:
 
-Dependencies are installed locally and are not committed to the repository.
+```text
+http://localhost:3000
+```
+
+Open that address in Chrome, Edge, or Firefox.
+
+Keep the PowerShell window open while viewing the website.
+
+## Starting the website next time
+
+For future previews, open PowerShell in the main project folder and run:
+
+```powershell
+Set-Location .\frontend
+npm run dev
+```
+
+Then open:
+
+```text
+http://localhost:3000
+```
+
+You do not need to run `npm ci` every time. Run it again only after receiving an
+updated copy of the project or when the project team asks you to.
+
+## Stopping the website
+
+Return to the PowerShell window and press:
+
+```text
+Ctrl + C
+```
+
+If PowerShell asks for confirmation, type `Y` and press **Enter**.
+
+## Simple troubleshooting
+
+### `node` or `npm` is not recognized
+
+Install the current Node.js LTS version from [nodejs.org](https://nodejs.org/),
+then close and reopen PowerShell.
+
+### The website does not open
+
+Wait until PowerShell says the website is ready. Keep PowerShell open, then
+refresh the browser.
+
+### Port 3000 is already in use
+
+The terminal may automatically show another address such as:
+
+```text
+http://localhost:3001
+```
+
+Open the exact address shown in PowerShell.
+
+### `npm ci` shows an error
+
+Check that the internet connection is working and that a current Node.js LTS
+version is installed. Run `npm ci` again. If it still fails, send the complete
+PowerShell error or a screenshot to the project team.
+
+### PowerShell shows package warnings
+
+Warnings may not stop the local preview. Do not run automatic repair commands
+such as `npm audit fix` unless the project team asks you to. If the final line
+contains an error, send it to the project team.
+
+## Important preview notes
+
+- This preview runs only on your own computer.
+- It is not the public production website.
+- Project names, locations, descriptions, and images are currently examples.
+- The quote form is a visual demonstration only.
+- Do not enter real or sensitive customer information into the preview form.
+- Final branding, photography, business details, legal text, and integrations
+  will be completed in later phases.
+
+<details>
+<summary><strong>Developer-only setup and validation</strong></summary>
+
+The project has separate frontend and backend applications:
+
+```text
+frontend/  Next.js public website
+backend/   FastAPI API foundation
+docs/      Architecture and project documentation
+```
 
 ### Backend environment
 
-The root `environment.yml` is the canonical backend development environment. It
-installs the backend in editable mode and disables Python's per-user package
-directory so packages under `%APPDATA%\Python` cannot override the Conda
-environment.
-
-Create the environment once from the repository root:
+The root `environment.yml` is the canonical backend environment.
 
 ```powershell
 Set-Location 'F:\ali\work\torenovate\codebase'
@@ -46,7 +179,7 @@ Set-Location .\backend
 Copy-Item .env.example .env
 ```
 
-Update backend Python dependencies in an existing environment from the root:
+To update an existing environment:
 
 ```powershell
 Set-Location 'F:\ali\work\torenovate\codebase'
@@ -57,12 +190,7 @@ python -m pip install --upgrade -e "backend[dev]"
 python -m pip check
 ```
 
-The explicit `conda env config vars` command repairs pre-existing environments.
-The deactivate/activate cycle applies it to the terminal before pip runs, so pip
-cannot consider packages from User Site. Use `environment.yml` for creating the
-environment; reinstall the editable package when `pyproject.toml` changes.
-
-For normal development after the one-time setup:
+Run the backend:
 
 ```powershell
 conda activate torenovate
@@ -70,26 +198,13 @@ Set-Location 'F:\ali\work\torenovate\codebase\backend'
 python -m uvicorn app.main:app --reload
 ```
 
-Always use `python -m pip` and `python -m uvicorn` instead of bare `pip` or
-`uvicorn` commands. This guarantees that the command uses the active Conda
-environment's Python interpreter. The health endpoint is available at
-`http://localhost:8000/api/v1/health`.
+Health endpoint:
 
-### Frontend
-
-In a second PowerShell terminal:
-
-```powershell
-Set-Location 'F:\ali\work\torenovate\codebase\frontend'
-Copy-Item .env.example .env.local
-npm ci
-npm run dev
+```text
+http://localhost:8000/api/v1/health
 ```
 
-The public prototype is available at `http://localhost:3000`. Node.js must satisfy
-`frontend/package.json` (at least 20.9). `npm ci` uses the committed package lock.
-
-### Focused checks
+### Validation commands
 
 ```powershell
 conda activate torenovate
@@ -98,21 +213,16 @@ python -m pytest
 python -m ruff check app tests alembic
 
 Set-Location '..\frontend'
+npm ci
 npm run lint
-npm run build
 npm run typecheck
-npm run start
-```
-
-With the frontend running, use another terminal to check linked routes and query
-edge cases:
-
-```powershell
-Set-Location 'F:\ali\work\torenovate\codebase\frontend'
+npm run build
 npm run check:routes
 ```
 
-See [docs/architecture.md](docs/architecture.md) for boundaries and decisions.
-See [docs/foundation-review.md](docs/foundation-review.md) for this review's
-findings, completed fixes, and decisions needed before production functionality.
+Architecture and review details:
 
+- [docs/architecture.md](docs/architecture.md)
+- [docs/foundation-review.md](docs/foundation-review.md)
+
+</details>

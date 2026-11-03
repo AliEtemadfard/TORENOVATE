@@ -19,8 +19,12 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Pro
   const [projects, services] = await Promise.all([getProjects(), getServices()]);
   return (
     <>
-      <PageHero title="Project portfolio"><p className="lead">Explore renovation scopes and the services behind each project.</p>{!process.env.CMS_API_URL && <p>These illustrative projects will be replaced with real TORENOVATE work before launch.</p>}</PageHero>
-      <Section title="Browse project categories" tone="muted">
+      <PageHero eyebrow="Projects & case studies" title="Craftsmanship, documented with clarity.">
+        <p className="lead">Explore flexible project case-study layouts designed to show the scope, process, and finished details behind residential renovation work.</p>
+        {!process.env.CMS_API_URL && <p className="temporary-note">Illustrative portfolio preview - approved TORENOVATE project photography and details are required before launch.</p>}
+      </PageHero>
+      <Section title="Explore the portfolio" tone="muted">
+        <p className="section-intro">Each preview demonstrates how a real project can be presented with the photography that is genuinely available - without empty gallery stages.</p>
         <ProjectBrowser projects={projects} services={services} category={getQueryValue(params.category)} />
       </Section>
       <CTASection title="Planning something similar?" description="Request a quote to start discussing your renovation." />

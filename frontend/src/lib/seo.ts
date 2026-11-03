@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
-import type { Project, Service } from "@/types/content";
+import { selectProjectCover } from "@/lib/projects";
+import type { NormalizedProject, Service } from "@/types/content";
 
 export const SITE_NAME = "TORENOVATE";
 
@@ -115,12 +116,12 @@ export function serviceMetadata(service: Service): Metadata {
   });
 }
 
-export function projectMetadata(project: Project): Metadata {
+export function projectMetadata(project: NormalizedProject): Metadata {
   // The location comes only from this specific, verified project; no city is invented.
   const location = cleanText(project.location);
   const fallbackTitle = location && !project.title.toLowerCase().includes(location.toLowerCase())
     ? `${project.title} – ${location}` : project.title;
-  const image = project.afterImages[0] || project.duringImages[0] || project.beforeImages[0];
+  const image = selectProjectCover(project);
   return buildMetadata({
     path: `/projects/${encodeURIComponent(project.slug)}`,
     fallbackTitle,

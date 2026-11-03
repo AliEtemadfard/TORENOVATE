@@ -15,24 +15,60 @@ export type Service = {
   seoDescription?: string;
 };
 
-export type ProjectImage = { label: string; url?: string };
+export type ProjectImageStage = "before" | "during" | "after" | "final";
+
+export type ProjectGalleryLayout =
+  | "before-during-after"
+  | "before-after"
+  | "final-only";
+
+export type ProjectImage = {
+  id?: string;
+  label: string;
+  alt?: string;
+  url?: string;
+  stage?: ProjectImageStage;
+  order?: number;
+  caption?: string;
+  illustrative?: boolean;
+};
 
 export type Project = {
+  id?: string | number;
   slug: string;
   title: string;
   category: string;
   categorySlug: string;
   serviceSlug: string;
-  location: string;
+  location?: string;
   summary: string;
   description: string;
+  objectives?: string[];
   scope: string[];
   featured: boolean;
+  status?: string;
+  galleryLayout?: ProjectGalleryLayout;
+  images?: ProjectImage[];
+  coverImageId?: string;
+  relatedServiceSlugs?: string[];
+  relatedProjectSlugs?: string[];
   seoTitle?: string;
   seoDescription?: string;
+  // Legacy CMS fields remain accepted until the Stage 4 contract is introduced.
+  beforeImages?: ProjectImage[];
+  duringImages?: ProjectImage[];
+  afterImages?: ProjectImage[];
+};
+
+export type NormalizedProject = Omit<
+  Project,
+  "images" | "beforeImages" | "duringImages" | "afterImages" | "galleryLayout"
+> & {
+  images: ProjectImage[];
   beforeImages: ProjectImage[];
   duringImages: ProjectImage[];
   afterImages: ProjectImage[];
+  galleryLayout: ProjectGalleryLayout;
 };
 
 export type SearchParams = Record<string, string | string[] | undefined>;

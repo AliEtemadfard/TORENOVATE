@@ -7,12 +7,6 @@ import { CTASection, ProcessSteps, ProjectCard, Section, ServiceCard } from "@/c
 import { getProjects, getServices } from "@/lib/content";
 import { pageMetadata, withServiceArea } from "@/lib/seo";
 
-const illustrativeProjects = [
-  { src: "/images/illustrative-kitchen.png", alt: "Illustrative kitchen renovation interior" },
-  { src: "/images/illustrative-basement.png", alt: "Illustrative renovated lower-level family room" },
-  { src: "/images/illustrative-ensuite.png", alt: "Illustrative ensuite bathroom renovation" },
-];
-
 export const metadata: Metadata = pageMetadata(
   "/",
   withServiceArea("Premium Build & Renovate"),
@@ -74,7 +68,7 @@ export default async function HomePage() {
         </div>
         <p className="section-intro">Conceptual project examples and imagery for design review only — not completed TORENOVATE work.</p>
         <div className="card-grid project-grid">
-          {featuredProjects.map((project, index) => <ProjectCard key={project.slug} project={project} illustrativeImage={illustrativeProjects[index]} />)}
+          {featuredProjects.map((project) => <ProjectCard key={project.slug} project={project} />)}
         </div>
       </Section>
 

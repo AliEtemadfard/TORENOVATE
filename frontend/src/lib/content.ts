@@ -2,7 +2,8 @@
 // Without it, the original local mock fixtures remain available for prototype review.
 import { projects as mockProjects } from "@/data/projects";
 import { services as mockServices } from "@/data/services";
-import type { Project, Service } from "@/types/content";
+import { normalizeProjects } from "@/lib/projects";
+import type { NormalizedProject, Project, Service } from "@/types/content";
 
 const apiBase = process.env.CMS_API_URL?.replace(/\/$/, "");
 
@@ -27,16 +28,16 @@ export async function getService(slug: string): Promise<Service | undefined> {
   return (await getServices()).find((service) => service.slug === slug);
 }
 
-export async function getProjects(): Promise<Project[]> {
-  if (!apiBase) return mockProjects;
-  return (await apiGet<Project[]>("/projects")) ?? [];
+export async function getProjects(): Promise<NormalizedProject[]> {
+  const projects = !apiBase ? mockProjects : ((await apiGet<Project[]>("/projects")) ?? []);
+  return normalizeProjects(projects);
 }
 
-export async function getProject(slug: string): Promise<Project | undefined> {
+export async function getProject(slug: string): Promise<NormalizedProject | undefined> {
   return (await getProjects()).find((project) => project.slug === slug);
 }
 
-export async function getProjectsForService(serviceSlug: string): Promise<Project[]> {
+export async function getProjectsForService(serviceSlug: string): Promise<NormalizedProject[]> {
   return (await getProjects()).filter((project) => project.serviceSlug === serviceSlug);
 }
 

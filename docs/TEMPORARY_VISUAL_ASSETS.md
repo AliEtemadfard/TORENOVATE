@@ -15,3 +15,8 @@ as such in a production launch.
 
 The website labels the hero and project imagery as illustrative. Keep those labels
 until each asset is replaced and its associated claim is approved by the client.
+
+Stage 3 adds no new image files. Its case-study fixtures reuse the assets above only
+as clearly labelled illustrative covers/final-image previews. Neutral placeholders,
+not fabricated transformation photographs, demonstrate unavailable Before and During
+stages and the missing-image fallback.

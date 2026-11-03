@@ -48,6 +48,13 @@ copy in `src/lib/trust.ts`. The optional CMS path remains unchanged. Published
 CMS data must be migrated or curated to the same five public categories before
 CMS-backed review; the frontend does not silently rewrite persisted CMS records.
 
+Stage 3 adds a frontend-only project presentation adapter in `src/lib/projects.ts`.
+It converts the existing grouped CMS image arrays or the newer unified fixture image
+collection into one ordered view model with explicit gallery stages and configurable
+cover selection. Public portfolio components consume only that normalized model.
+This is a compatibility boundary, not a backend contract: image management, cover
+relationships, project workflow, and schema changes remain deferred to Stage 4.
+
 `/projects?category=<service-slug>` filters on the server with normal navigable
 links. Invalid or repeated query values fall back to all projects. Quote URLs
 support both `service` and `project`; a valid project takes precedence and supplies

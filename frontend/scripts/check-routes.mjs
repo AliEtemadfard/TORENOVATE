@@ -70,6 +70,34 @@ assert.equal(cards(await read("/projects?category=basement-renovation")), 1);
 assert.equal(cards(await read("/projects?category=unknown")), cards(await read("/projects")));
 assert.equal(cards(await read("/projects?category=kitchen-renovation&category=basement-renovation")), cards(await read("/projects")));
 
+const fullGallery = await read("/projects/willowdale-full-home-refresh");
+assert(fullGallery.includes('data-gallery-layout="before-during-after"'), "Before/During/After gallery layout");
+const galleryMarkup = fullGallery.slice(fullGallery.indexOf('data-gallery-layout="before-during-after"'));
+const beforeIndex = galleryMarkup.indexOf("Before - neutral layout placeholder");
+const duringIndex = galleryMarkup.indexOf("During construction - neutral layout placeholder");
+const afterIndex = galleryMarkup.indexOf("Illustrative completed residential interior");
+assert(beforeIndex >= 0 && beforeIndex < duringIndex && duringIndex < afterIndex, "Deterministic stage and image ordering");
+assert(fullGallery.includes('/images/illustrative-general-contracting.png'), "Explicit project cover is rendered");
+
+const beforeAfterGallery = await read("/projects/modern-basement-richmond-hill");
+assert(beforeAfterGallery.includes('data-gallery-layout="before-after"'), "Before/After gallery layout");
+assert(!beforeAfterGallery.includes("During construction</h3>"), "Empty During stage is omitted");
+
+const finalOnlyGallery = await read("/projects/calm-ensuite-markham");
+assert(finalOnlyGallery.includes('data-gallery-layout="final-only"'), "Final-only gallery layout");
+assert(finalOnlyGallery.includes("Final project photography"), "Final-only heading");
+assert(!finalOnlyGallery.includes(">Before</h3>"), "Empty Before stage is omitted");
+
+const coverFallback = await read("/projects/bright-main-floor-vaughan");
+assert(coverFallback.includes('/images/hero-illustrative-kitchen.png'), "Unavailable configured cover falls back safely");
+assert(!coverFallback.includes("Approximate location"), "Missing optional location is omitted");
+assert(!coverFallback.includes("Project status"), "Missing optional status is omitted");
+
+const noImages = await read("/projects/cedar-deck-aurora");
+assert(noImages.includes("Approved project photography will be added here."), "Missing gallery images show a safe fallback");
+assert(noImages.includes("cover image placeholder"), "Missing cover image shows a labelled fallback");
+assert(!noImages.includes('src=""'), "Missing images never render an empty source");
+
 const contact = await read("/contact?project=modern-basement-richmond-hill&service=kitchen-renovation");
 assert(contact.includes("Inspired by:"), "Project context reaches contact");
 assert.match(contact, /<option\b(?=[^>]*value="basement-renovation")(?=[^>]*selected)[^>]*>/, "Project determines selected service");
@@ -84,4 +112,4 @@ for (const path of ["/missing-page", "/services/missing-service", "/projects/mis
   const html = await read(path, 404);
   assert(html.includes("Page not found"), `${path}: not-found content`);
 }
-console.log(`Checked ${visited.size} linked URLs, category/quote edge cases, and 3 true HTTP 404s.`);
+console.log(`Checked ${visited.size} linked URLs, three gallery layouts, cover/image fallbacks, category/quote edge cases, and 3 true HTTP 404s.`);

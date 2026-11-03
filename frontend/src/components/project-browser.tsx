@@ -1,10 +1,10 @@
 import Link from "next/link";
 
 import { ProjectCard } from "@/components/ui";
-import type { Project, Service } from "@/types/content";
+import type { NormalizedProject, Service } from "@/types/content";
 
 export function ProjectBrowser({ projects, services, category }: {
-  projects: Project[];
+  projects: NormalizedProject[];
   services: Service[];
   category?: string;
 }) {
@@ -29,7 +29,7 @@ export function ProjectBrowser({ projects, services, category }: {
       {category && !validCategory && category !== "all" && <p className="context-note">Category not found. Showing all projects.</p>}
       <p className="results-count">{shownProjects.length} {shownProjects.length === 1 ? "project" : "projects"}</p>
       {shownProjects.length ? (
-        <div className="card-grid">{shownProjects.map((project) => <ProjectCard key={project.slug} project={project} />)}</div>
+        <div className="project-portfolio-grid">{shownProjects.map((project) => <ProjectCard key={project.slug} project={project} />)}</div>
       ) : (
         <div className="context-note"><p>Project examples for this service will be added here.</p><Link href="/projects">Browse all projects</Link></div>
       )}

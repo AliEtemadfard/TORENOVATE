@@ -1,18 +1,14 @@
-import type { Metadata } from "next";
-import { projectMetadata } from "@/lib/seo";
 /* eslint-disable @next/next/no-img-element */
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { Breadcrumbs, CTASection, PageHero, PlaceholderImage, ProjectCard, Section } from "@/components/ui";
+import { ProjectGallery } from "@/components/project-gallery";
+import { Breadcrumbs, CTASection, PlaceholderImage, ProjectCard, Section } from "@/components/ui";
 import { getProject, getProjectsForService, getService } from "@/lib/content";
 import { quoteHref } from "@/lib/navigation";
-import type { ProjectImage } from "@/types/content";
-
-function ImageSection({ title, labels }: { title: string; labels: ProjectImage[] }) {
-  if (!labels.length) return null;
-  return <Section title={title} tone="muted"><div className="image-grid">{labels.map((image) => image.url ? <img className="cms-photo" key={image.url} src={image.url} alt={image.label} /> : <PlaceholderImage key={image.label} label={image.label} />)}</div></Section>;
-}
+import { selectProjectCover } from "@/lib/projects";
+import { projectMetadata } from "@/lib/seo";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
@@ -25,33 +21,87 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
   const { slug } = await params;
   const project = await getProject(slug);
   if (!project) notFound();
+
   const service = await getService(project.serviceSlug);
-  const relatedProjects = (await getProjectsForService(project.serviceSlug)).filter((item) => item.slug !== project.slug).slice(0, 3);
+  const serviceProjects = (await getProjectsForService(project.serviceSlug)).filter((item) => item.slug !== project.slug);
+  const relatedProjects = project.relatedProjectSlugs?.length
+    ? serviceProjects.filter((item) => project.relatedProjectSlugs?.includes(item.slug)).slice(0, 3)
+    : serviceProjects.slice(0, 3);
+  const cover = selectProjectCover(project);
+  const illustrative = project.images.some((image) => image.illustrative);
+
   return (
     <>
       <Breadcrumbs items={[{ label: "Home", href: "/" }, { label: "Projects", href: "/projects" }, { label: project.title }]} />
-      <PageHero eyebrow={project.category} title={project.title}>
-        
-      {project.summary && (
-        <p className="lead">{project.summary}</p>
+      <section className="project-hero">
+        <div className="container project-hero__layout">
+          <div className="project-hero__content">
+            <p className="eyebrow">{project.category}</p>
+            <h1>{project.title}</h1>
+            {project.summary && <p className="lead">{project.summary}</p>}
+            <div className="button-row">
+              <Link className="button" href={quoteHref({ project: project.slug })}>Request a Similar Project</Link>
+              {service && <Link className="button button--secondary" href={`/services/${service.slug}`}>Explore {service.title}</Link>}
+            </div>
+          </div>
+          <figure className="project-hero__visual">
+            {cover?.url ? (
+              <img src={cover.url} alt={cover.alt ?? cover.label} />
+            ) : (
+              <PlaceholderImage label={`${project.title} cover image`} tall />
+            )}
+            {illustrative && <figcaption>Illustrative preview - approved TORENOVATE project photography required.</figcaption>}
+          </figure>
+        </div>
+      </section>
+
+      <Section>
+        <div className="case-study-overview">
+          <div>
+            <p className="eyebrow">Project overview</p>
+            <h2>The work at a glance.</h2>
+          </div>
+          <div className="case-study-overview__copy">
+            {project.description && <p className="lead">{project.description}</p>}
+            {project.objectives?.length ? (
+              <div className="case-study-objectives">
+                <h3>Project objectives</h3>
+                <ul>{project.objectives.map((objective) => <li key={objective}>{objective}</li>)}</ul>
+              </div>
+            ) : null}
+          </div>
+        </div>
+      </Section>
+
+      {project.scope.length > 0 && (
+        <Section title="Scope of work" tone="muted">
+          <ul className="check-list">{project.scope.map((item) => <li key={item}>{item}</li>)}</ul>
+        </Section>
       )}
 
-      {project.location && (
-        <p className="project-location">{project.location}</p>
-      )}
-        <Link className="button" href={quoteHref({ project: project.slug })}>Request a Similar Project</Link>
-        {project.afterImages[0]?.url ? <img className="cms-photo cms-photo--hero" src={project.afterImages[0].url} alt={project.afterImages[0].label} /> : <PlaceholderImage label={`${project.title} hero`} tall />}
-      </PageHero>
-      <Section title="Project overview"><p className="lead">{project.description}</p></Section>
-      <Section title="Scope of work" tone="muted"><ul className="check-list">{project.scope.map((item) => <li key={item}>{item}</li>)}</ul></Section>
-      <ImageSection title="Before" labels={project.beforeImages} />
-      <ImageSection title="During construction" labels={project.duringImages} />
-      <ImageSection title="After" labels={project.afterImages} />
-      {service && <Section title="Related service"><p className="lead">Explore the renovation scope behind this project.</p><Link className="button button--secondary" href={`/services/${service.slug}`}>{service.title}</Link></Section>}
-      <Section title="Related projects" tone="muted">
-        {relatedProjects.length ? <div className="card-grid">{relatedProjects.map((item) => <ProjectCard key={item.slug} project={item} />)}</div> : <p>More project examples will be added to this collection.</p>}
-        <p className="section-link"><Link href="/projects">View all projects →</Link></p>
+      <Section title="Project photography">
+        <ProjectGallery project={project} />
       </Section>
+
+      {(service || project.location || project.status) && (
+        <Section title="Project details" tone="muted">
+          <dl className="project-details">
+            {service && <div><dt>Primary service</dt><dd><Link href={`/services/${service.slug}`}>{service.title}</Link></dd></div>}
+            {project.location && <div><dt>Approximate location</dt><dd>{project.location}</dd></div>}
+            {project.status && <div><dt>Project status</dt><dd>{project.status}</dd></div>}
+          </dl>
+        </Section>
+      )}
+
+      {relatedProjects.length > 0 && (
+        <Section title="Related projects">
+          <div className="project-portfolio-grid project-portfolio-grid--related">
+            {relatedProjects.map((item) => <ProjectCard key={item.slug} project={item} />)}
+          </div>
+          <p className="section-link"><Link className="text-link" href="/projects">View all projects <span aria-hidden="true">→</span></Link></p>
+        </Section>
+      )}
+
       <CTASection title="Request a similar project" description="Tell us which elements you would like to explore for your home." href={quoteHref({ project: project.slug })} label="Request a Similar Project" />
     </>
   );

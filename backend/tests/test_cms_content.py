@@ -32,8 +32,8 @@ def test_draft_hidden_published_and_photos(tmp_path: Path) -> None:
     )
     client = TestClient(app)
     with Session(engine) as db:
-        service = Service(slug="kitchen", title="Kitchen", published=True)
-        category = Category(slug="kitchen", title="Kitchen")
+        service = Service(slug="kitchen-renovation", title="Kitchen", published=True)
+        category = Category(slug="kitchen-renovation", title="Kitchen")
         project = Project(
             slug="first-kitchen",
             title="A real renovation",
@@ -41,6 +41,7 @@ def test_draft_hidden_published_and_photos(tmp_path: Path) -> None:
             category=category,
             status="draft",
             featured=True,
+            gallery_layout="final-only",
         )
         db.add(project)
         db.commit()
@@ -51,8 +52,10 @@ def test_draft_hidden_published_and_photos(tmp_path: Path) -> None:
         db.add(
             ProjectImage(
                 project=project,
-                stage="after",
+                stage="final",
+                sort_order=20,
                 alt_text="Completed kitchen",
+                caption="Approved caption",
                 file={"key": "projects/kitchen.png"},
             )
         )
@@ -63,11 +66,16 @@ def test_draft_hidden_published_and_photos(tmp_path: Path) -> None:
     payload = client.get("/api/v1/projects").json()
     assert len(payload) == 1
     assert payload[0]["afterImages"][0]["url"].endswith("/api/v1/media/projects/kitchen.png")
+    assert payload[0]["images"][0]["stage"] == "final"
+    assert payload[0]["images"][0]["caption"] == "Approved caption"
+    assert payload[0]["galleryLayout"] == "final-only"
+    assert client.get("/api/v1/projects/first-kitchen").status_code == 200
     assert client.get("/api/v1/media/projects/kitchen.png").status_code == 200
     with Session(engine) as db:
         db.query(Project).one().status = "hidden"
         db.commit()
     assert client.get("/api/v1/projects").json() == []
+    assert client.get("/api/v1/projects/first-kitchen").status_code == 404
     assert client.get("/api/v1/media/projects/kitchen.png").status_code == 404
     assert client.get("/api/v1/media/../secret.txt").status_code != 200
     engine.dispose()

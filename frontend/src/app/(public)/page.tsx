@@ -4,7 +4,7 @@ import Link from "next/link";
 
 import { ReviewsRecognition, TrustSignals, WarrantySupport } from "@/components/trust-sections";
 import { CTASection, ProcessSteps, ProjectCard, Section, ServiceCard } from "@/components/ui";
-import { getProjects, getServices } from "@/lib/content";
+import { getPageContent, getProjects, getServices } from "@/lib/content";
 import { pageMetadata, withServiceArea } from "@/lib/seo";
 
 export const metadata: Metadata = pageMetadata(
@@ -14,8 +14,9 @@ export const metadata: Metadata = pageMetadata(
 );
 
 export default async function HomePage() {
-  const [projects, services] = await Promise.all([getProjects(), getServices()]);
+  const [projects, services, content] = await Promise.all([getProjects(), getServices(), getPageContent("home")]);
   const featuredProjects = projects.filter((project) => project.featured).slice(0, 3);
+  const managed = content?.structuredData;
 
   return (
     <>
@@ -31,8 +32,8 @@ export default async function HomePage() {
         <div className="home-hero__scrim" />
         <div className="container home-hero__content">
           <p className="eyebrow eyebrow--light">Toronto &amp; GTA residential contracting</p>
-          <h1 id="home-hero-heading">Premium Build &amp; Renovate</h1>
-          <p className="home-hero__lead">Professional Residential General Contracting, Construction &amp; Renovations Across Toronto and the GTA.</p>
+          <h1 id="home-hero-heading">{content?.headline || "Premium Build & Renovate"}</h1>
+          <p className="home-hero__lead">{content?.intro || "Professional Residential General Contracting, Construction & Renovations Across Toronto and the GTA."}</p>
           <div className="button-row">
             <Link className="button button--warm" href="/contact">Request a Quote</Link>
             <Link className="button button--ghost" href="/projects">Explore Our Projects</Link>
@@ -86,12 +87,12 @@ export default async function HomePage() {
       <Section>
         <div className="section-heading-row"><div><p className="eyebrow">Trust &amp; credibility</p><h2>Evidence-led, with verification before launch.</h2></div></div>
         <p className="section-intro">The client has identified the following credibility topics. Exact credentials, coverage, and supporting documentation remain pending.</p>
-        <TrustSignals />
+        <TrustSignals signals={managed?.credibility} />
       </Section>
 
-      <Section title="Customer reviews & recognition" tone="muted"><ReviewsRecognition /></Section>
+      <Section title="Customer reviews & recognition" tone="muted"><ReviewsRecognition reviews={managed?.reviews} awards={managed?.awards} /></Section>
 
-      <Section><WarrantySupport /></Section>
+      <Section><WarrantySupport warranty={managed?.warranty} /></Section>
 
       <Section>
         <div className="process-preview">

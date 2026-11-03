@@ -18,6 +18,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function AboutPage() {
   const [projects, content] = await Promise.all([getProjects(), getPageContent("about")]);
+  const managed = content?.structuredData;
   return (
     <>
       <PageHero eyebrow="About TORENOVATE" title={content?.headline || "Built around the renovation as a whole."}>
@@ -25,12 +26,12 @@ export default async function AboutPage() {
       </PageHero>
       <Section>
         <div className="about-intro">
-          <div><p className="eyebrow">Our Name, Our Roots</p><h2>Toronto in our name. Renovation in our focus.</h2></div>
-          <p className="lead">TORENOVATE was created by combining Toronto and Renovate, reflecting our roots in the Greater Toronto Area and our commitment to quality residential renovation and construction.</p>
+          <div><p className="eyebrow">Our Name, Our Roots</p><h2>{managed?.nameRoots?.title || "Toronto in our name. Renovation in our focus."}</h2></div>
+          <p className="lead">{managed?.nameRoots?.text || "TORENOVATE was created by combining Toronto and Renovate, reflecting our roots in the Greater Toronto Area and our commitment to quality residential renovation and construction."}</p>
         </div>
       </Section>
       <Section title="General contracting positioning" tone="muted">
-        <div className="content-measure"><p className="lead">TORENOVATE is presented as a partner for homeowners planning connected improvement projects, coordinating scope, trades, timing, and the details that bring a renovation together.</p><p className="temporary-note">(Client confirmation required)</p></div>
+        <div className="content-measure"><p className="lead">{managed?.positioning?.text || "TORENOVATE is presented as a partner for homeowners planning connected improvement projects, coordinating scope, trades, timing, and the details that bring a renovation together."}</p>{!managed?.positioning?.text && <p className="temporary-note">(Client confirmation required)</p>}</div>
       </Section>
       <Section>
         <div className="section-heading-row"><div><p className="eyebrow">Working approach</p><h2>Designed to make the client journey clearer.</h2></div></div>
@@ -42,10 +43,10 @@ export default async function AboutPage() {
       </Section>
       <Section title="Professional background & credibility" tone="muted">
         <p className="section-intro">A restrained preview of credibility information identified by the client. Documentation and exact wording are required before publication.</p>
-        <TrustSignals />
+        <TrustSignals signals={managed?.credibility} />
       </Section>
-      <Section title="Reviews & recognition"><ReviewsRecognition /></Section>
-      <Section tone="muted"><WarrantySupport /></Section>
+      <Section title="Reviews & recognition"><ReviewsRecognition reviews={managed?.reviews} awards={managed?.awards} /></Section>
+      <Section tone="muted"><WarrantySupport warranty={managed?.warranty} /></Section>
       <Section title="Selected project examples" tone="muted">
         <p className="section-intro">Illustrative examples only — client-approved project photography required.</p>
         <div className="card-grid">{projects.filter((project) => project.featured).slice(0, 3).map((project) => <ProjectCard key={project.slug} project={project} />)}</div>

@@ -31,6 +31,15 @@ def check_password(password: str, stored: str) -> bool:
         return False
 
 
+def owner_session_is_valid(request: Request, settings: Settings) -> bool:
+    password_hash = settings.admin_password_hash or ""
+    return bool(
+        request.session.get("owner") == settings.admin_username
+        and request.session.get("credential_tag")
+        == hashlib.sha256(password_hash.encode()).hexdigest()[:24]
+    )
+
+
 class OwnerAuth(AuthProvider):
     def __init__(self, settings: Settings) -> None:
         super().__init__()
@@ -52,12 +61,7 @@ class OwnerAuth(AuthProvider):
         request.session["credential_tag"] = hashlib.sha256(password_hash.encode()).hexdigest()[:24]
 
     async def authenticate(self, request: Request) -> AdminUser | None:
-        password_hash = self.settings.admin_password_hash or ""
-        if (
-            request.session.get("owner") == self.settings.admin_username
-            and request.session.get("credential_tag")
-            == hashlib.sha256(password_hash.encode()).hexdigest()[:24]
-        ):
+        if owner_session_is_valid(request, self.settings):
             return AdminUser(username=self.settings.admin_username or "Owner")
         return None
 

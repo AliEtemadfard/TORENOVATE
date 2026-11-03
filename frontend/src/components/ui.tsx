@@ -3,6 +3,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { projectProcess } from "@/lib/process";
+import type { ProcessStep } from "@/lib/process";
 import { selectProjectCover } from "@/lib/projects";
 import type { NormalizedProject, Service } from "@/types/content";
 
@@ -61,6 +62,6 @@ export function ProjectCard({
   );
 }
 
-export function ProcessSteps({ showDescriptions = false }: { showDescriptions?: boolean }) {
-  return <ol className={showDescriptions ? "process-steps process-steps--detailed" : "process-steps"}>{projectProcess.map((step, index) => <li key={step.title}><span>{index + 1}</span><strong>{step.title}</strong>{showDescriptions && <p>{step.summary}</p>}</li>)}</ol>;
+export function ProcessSteps({ showDescriptions = false, steps = projectProcess }: { showDescriptions?: boolean; steps?: ProcessStep[] }) {
+  return <ol className={showDescriptions ? "process-steps process-steps--detailed" : "process-steps"}>{steps.map((step, index) => <li key={step.title}><span>{index + 1}</span><strong>{step.title}</strong>{showDescriptions && <p>{step.summary}</p>}</li>)}</ol>;
 }

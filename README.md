@@ -1,11 +1,10 @@
 # TORENOVATE
 
-TORENOVATE is a custom website for a Canadian general contracting and renovation
-company. The repository contains a clickable public website prototype and the
-FastAPI/PostgreSQL foundation. The public routes, service/project relationships,
-and quote journey can be reviewed now. Project records and images are illustrative;
-the quote form does not send or save information. Business APIs and the admin
-dashboard will be implemented in explicitly scoped steps.
+TORENOVATE is a custom website and owner-managed content system for a Canadian
+general contracting and renovation company. The repository contains the public
+Next.js website, FastAPI/PostgreSQL content API, authenticated administration,
+and optimized project-media workflow. Fixture project records and images remain
+illustrative; the quote form does not yet send or save information.
 
 ## Repository structure
 
@@ -17,8 +16,7 @@ docs/      Architecture and project decisions
 
 The applications run independently during development. The browser loads the
 Next.js frontend, which will call the versioned FastAPI API under `/api/v1`.
-FastAPI will use PostgreSQL through SQLAlchemy and Alembic once business models
-are defined in Step 2.
+FastAPI uses PostgreSQL through SQLAlchemy and Alembic for managed content.
 
 ```text
 Browser -> Next.js frontend -> FastAPI /api/v1 -> PostgreSQL
@@ -74,6 +72,28 @@ Always use `python -m pip` and `python -m uvicorn` instead of bare `pip` or
 `uvicorn` commands. This guarantees that the command uses the active Conda
 environment's Python interpreter. The health endpoint is available at
 `http://localhost:8000/api/v1/health`.
+
+### Content manager
+
+After copying `.env.example`, generate the password hash and session secret using
+the documented commands in that file. Never place a plain password in `.env`.
+Apply migrations before starting the CMS:
+
+```powershell
+conda activate torenovate
+Set-Location 'F:\ali\work\torenovate\codebase\backend'
+python -m alembic upgrade head
+python -m uvicorn app.main:app --reload
+```
+
+Open `http://localhost:8000/admin/` and sign in as the configured owner. New
+projects begin as Draft. Use the project row actions **Manage photos** and
+**Secure preview**, then select Published only after content approval. Uploads are
+validated, resized, stripped of EXIF metadata, and stored as WebP under `MEDIA_DIR`.
+Use a persistent, backed-up media directory outside ephemeral deployment storage.
+
+See `docs/STAGE_4_IMPLEMENTATION.md` for the schema, public API, media limits,
+five-category migration behavior, and remaining production work.
 
 ### Frontend
 

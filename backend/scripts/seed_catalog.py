@@ -1,4 +1,5 @@
-"""Create six blank service/category records; owner fills details in /admin."""
+"""Create the five canonical service/category records; owner fills details in /admin."""
+
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -6,12 +7,11 @@ from app.db.session import get_engine
 from app.models.cms import Category, Service
 
 SERVICES = [
-    ("general-contracting", "General Contracting / Full Home Renovation", "Full Home / General Contracting"),
-    ("basement-renovation", "Basement Renovation", "Basement"),
-    ("bathroom-renovation", "Bathroom Renovation", "Bathroom"),
-    ("kitchen-renovation", "Kitchen Renovation", "Kitchen"),
-    ("interior-renovation", "Interior Renovation", "Interior"),
-    ("exterior-decks", "Exterior / Decks", "Exterior / Decks"),
+    ("general-contracting", "General Contracting", "General Contracting"),
+    ("basement-renovation", "Basement Renovations", "Basement Renovations"),
+    ("kitchen-renovation", "Kitchen Renovations", "Kitchen Renovations"),
+    ("bathroom-renovation", "Bathroom Renovations", "Bathroom Renovations"),
+    ("exterior-decks", "Decks & Exterior", "Decks & Exterior"),
 ]
 
 with Session(get_engine()) as db:

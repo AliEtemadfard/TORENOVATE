@@ -3,15 +3,19 @@
 from pathlib import Path
 
 from fastapi import FastAPI
+from fastapi.responses import RedirectResponse
 from starlette.middleware.sessions import SessionMiddleware
-from starlette_admin import EnumField, ImageField, StringField, TextAreaField
+from starlette.requests import Request
+from starlette_admin import EnumField, ImageField, JSONField, StringField, TextAreaField
+from starlette_admin.actions import row_action
 from starlette_admin.contrib.sqla import Admin, ModelView
-from starlette_admin.storage import LocalStorage
 
 from app.admin.security import OwnerAuth
+from app.admin.tools import mount_admin_tools
 from app.core.config import Settings
 from app.db.session import get_engine
 from app.models.cms import Category, PageContent, Project, ProjectImage, Service
+from app.services.media import MAX_UPLOAD_BYTES, OptimizedImageStorage
 
 
 def seo_override_fields():
@@ -36,18 +40,9 @@ def seo_override_fields():
 
 
 class ServiceView(ModelView):
-    fields = [
-        "id",
-        "slug",
-        "title",
-        "short_description",
-        "description",
-        "includes_text",
-        "capabilities_text",
-        *seo_override_fields(),
-        "published",
-    ]
     searchable_fields = ["title", "slug"]
+    can_create = False
+    can_delete = False
     exclude_fields_from_create = ["id"]
     exclude_fields_from_edit = ["id"]
     page_size = 25
@@ -56,21 +51,40 @@ class ServiceView(ModelView):
 class CategoryView(ModelView):
     fields = ["id", "slug", "title", "sort_order"]
     searchable_fields = ["title"]
-    exclude_fields_from_create = ["id"]
-    exclude_fields_from_edit = ["id"]
+    can_create = False
+    can_edit = False
+    can_delete = False
 
 
 class ProjectView(ModelView):
     fields = [
         "id",
         "title",
-        "slug",
+        StringField("slug", label="Stable service slug", read_only=True),
         "service",
         "category",
         "location",
         "summary",
         "description",
+        TextAreaField(
+            "objectives_text",
+            label="Project objectives (one per line, optional)",
+            rows=5,
+        ),
         "scope_text",
+        TextAreaField(
+            "details_text",
+            label="Optional project details (one per line)",
+            rows=5,
+        ),
+        EnumField(
+            "gallery_layout",
+            choices=[
+                ("before-during-after", "Before / During / After"),
+                ("before-after", "Before / After"),
+                ("final-only", "Final only"),
+            ],
+        ),
         EnumField(
             "status",
             choices=[
@@ -81,12 +95,32 @@ class ProjectView(ModelView):
             ],
         ),
         "featured",
+        "related_services",
+        "related_projects",
         *seo_override_fields(),
     ]
     searchable_fields = ["title", "slug", "location"]
     exclude_fields_from_create = ["id"]
     exclude_fields_from_edit = ["id"]
     page_size = 25
+
+    @row_action(
+        name="manage_media",
+        text="Manage photos",
+        icon_class="fa-solid fa-images",
+        custom_response=True,
+    )
+    async def manage_media(self, request: Request, pk: int) -> RedirectResponse:
+        return RedirectResponse(f"/admin-tools/projects/{pk}/media", status_code=303)
+
+    @row_action(
+        name="secure_preview",
+        text="Secure preview",
+        icon_class="fa-solid fa-eye",
+        custom_response=True,
+    )
+    async def secure_preview(self, request: Request, pk: int) -> RedirectResponse:
+        return RedirectResponse(f"/admin-tools/projects/{pk}/preview", status_code=303)
 
 
 class ImageView(ModelView):
@@ -96,7 +130,24 @@ class ImageView(ModelView):
 
 
 class PageContentView(ModelView):
-    fields = ["id", "page_key", "headline", "intro", "body", *seo_override_fields(), "published"]
+    fields = [
+        "id",
+        "page_key",
+        "headline",
+        "intro",
+        "body",
+        JSONField(
+            "structured_data",
+            label="Structured sections (approved content only)",
+            help_text=(
+                "Use structured keys such as process, contact, credibility, reviews, awards, "
+                "and warranty. Review, award, and credibility entries require approved=true "
+                "before the public API returns them."
+            ),
+        ),
+        *seo_override_fields(),
+        "published",
+    ]
     exclude_fields_from_create = ["id"]
     exclude_fields_from_edit = ["id"]
 
@@ -118,7 +169,8 @@ def configure_admin(app: FastAPI, settings: Settings) -> None:
     )
     media_root = Path(settings.media_dir).resolve()
     media_root.mkdir(parents=True, exist_ok=True)
-    storage = LocalStorage(base_dir=str(media_root), name="torenovate-media")
+    storage = OptimizedImageStorage(base_dir=str(media_root), name="torenovate-media")
+    mount_admin_tools(app, settings, storage)
     admin = Admin(
         get_engine(),
         title="TORENOVATE Content Manager",
@@ -126,23 +178,57 @@ def configure_admin(app: FastAPI, settings: Settings) -> None:
         auth_provider=OwnerAuth(settings),
         secret_key=settings.admin_secret_key,
     )
+    ServiceView.fields = [
+        "id",
+        "slug",
+        "title",
+        "short_description",
+        "description",
+        TextAreaField("includes_text", label="Scope of work (one item per line)", rows=7),
+        TextAreaField(
+            "capabilities_text", label="Typical project activities (one per line)", rows=7
+        ),
+        TextAreaField("expectations_text", label="What clients can expect (one per line)", rows=7),
+        "cover_image_alt",
+        ImageField(
+            "cover_image",
+            storage=storage,
+            upload_folder="services",
+            accept="image/jpeg,image/png,image/webp",
+            max_size=MAX_UPLOAD_BYTES,
+            thumbnail_size=(480, 320),
+        ),
+        *seo_override_fields(),
+        "published",
+    ]
     ImageView.fields = [
         "id",
         "project",
         EnumField(
-            "stage", choices=[("before", "Before"), ("during", "During"), ("after", "After")]
+            "stage",
+            choices=[
+                ("before", "Before"),
+                ("during", "During"),
+                ("after", "After"),
+                ("final", "Final"),
+            ],
         ),
         "sort_order",
         "alt_text",
+        "caption",
+        "illustrative",
         ImageField(
             "file",
             storage=storage,
             upload_folder="projects",
-            max_size=8 * 1024 * 1024,
+            accept="image/jpeg,image/png,image/webp",
+            max_size=MAX_UPLOAD_BYTES,
             thumbnail_size=(320, 220),
         ),
     ]
     admin.add_view(ServiceView(Service))
+    # Categories remain visible for relation selection and compatibility, but
+    # taxonomy changes are migration-owned rather than free-form CMS actions.
     admin.add_view(CategoryView(Category))
     admin.add_view(ProjectView(Project))
     admin.add_view(ImageView(ProjectImage))

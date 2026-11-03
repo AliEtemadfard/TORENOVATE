@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { clientConfirmation, trustSignals, warrantyCopy } from "@/lib/trust";
+import type { ManagedAward, ManagedCredibility, ManagedReview, ManagedWarranty } from "@/lib/content";
 
 export type Review = {
   reviewer: string;
@@ -10,10 +11,13 @@ export type Review = {
   href?: string;
 };
 
-export function TrustSignals() {
+export function TrustSignals({ signals }: { signals?: ManagedCredibility[] }) {
+  const items = signals?.length
+    ? signals.map((signal) => ({ title: signal.title, description: signal.text }))
+    : trustSignals;
   return (
     <div className="trust-grid">
-      {trustSignals.map((signal, index) => (
+      {items.map((signal, index) => (
         <article className="trust-item" key={signal.title}>
           <span className="feature-number">{String(index + 1).padStart(2, "0")}</span>
           <h3>{signal.title}</h3>
@@ -25,7 +29,14 @@ export function TrustSignals() {
   );
 }
 
-export function ReviewsRecognition({ reviews = [] }: { reviews?: Review[] }) {
+export function ReviewsRecognition({
+  reviews = [],
+  awards = [],
+}: {
+  reviews?: Review[] | ManagedReview[];
+  awards?: ManagedAward[];
+}) {
+  const award = awards[0];
   return (
     <div className="recognition-layout">
       <section className="recognition-panel" aria-labelledby="reviews-title">
@@ -53,24 +64,24 @@ export function ReviewsRecognition({ reviews = [] }: { reviews?: Review[] }) {
       </section>
       <section className="recognition-panel" aria-labelledby="recognition-title">
         <p className="eyebrow">HomeStars recognition</p>
-        <h3 id="recognition-title">Official award details and profile link pending.</h3>
-        <p>The client has indicated HomeStars Best of Award recognition beginning in 2024. The exact award name, confirmed year or years, permitted badge, and official profile URL must be verified before publication.</p>
-        <p className="temporary-note">{clientConfirmation}</p>
+        <h3 id="recognition-title">{award?.title || "Official award details and profile link pending."}</h3>
+        <p>{award?.text || "The client has indicated HomeStars Best of Award recognition beginning in 2024. The exact award name, confirmed year or years, permitted badge, and official profile URL must be verified before publication."}</p>
+        {award?.href ? <p><Link href={award.href}>Official award or profile information</Link></p> : <p className="temporary-note">{clientConfirmation}</p>}
       </section>
     </div>
   );
 }
 
-export function WarrantySupport() {
+export function WarrantySupport({ warranty }: { warranty?: ManagedWarranty }) {
   return (
     <aside className="warranty-panel" aria-labelledby="warranty-title">
       <div>
         <p className="eyebrow">Warranty &amp; support</p>
-        <h3 id="warranty-title">{warrantyCopy.title}</h3>
+        <h3 id="warranty-title">{warranty?.title || warrantyCopy.title}</h3>
       </div>
       <div>
-        <p>{warrantyCopy.description}</p>
-        <p className="temporary-note">{clientConfirmation}</p>
+        <p>{warranty?.text || warrantyCopy.description}</p>
+        {!warranty?.text && <p className="temporary-note">{clientConfirmation}</p>}
       </div>
     </aside>
   );

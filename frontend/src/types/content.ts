@@ -45,6 +45,7 @@ export type Project = {
   description: string;
   objectives?: string[];
   scope: string[];
+  details?: string[];
   featured: boolean;
   status?: string;
   galleryLayout?: ProjectGalleryLayout;

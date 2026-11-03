@@ -7,7 +7,35 @@ import type { NormalizedProject, Project, Service } from "@/types/content";
 
 const apiBase = process.env.CMS_API_URL?.replace(/\/$/, "");
 
-type ManagedPage = { key: string; headline: string; intro: string; body: string; seoTitle?: string; seoDescription?: string };
+export type ManagedCredibility = { title: string; text: string; approved?: boolean };
+export type ManagedReview = {
+  reviewer: string;
+  text: string;
+  source: string;
+  date?: string;
+  href?: string;
+  approved?: boolean;
+};
+export type ManagedAward = { title: string; text: string; href?: string; approved?: boolean };
+export type ManagedWarranty = { title?: string; text?: string };
+export type ManagedProcessStep = { title: string; summary: string; detail: string };
+export type ManagedPage = {
+  key: string;
+  headline: string;
+  intro: string;
+  body: string;
+  seoTitle?: string;
+  seoDescription?: string;
+  structuredData?: {
+    nameRoots?: { title?: string; text?: string };
+    positioning?: { title?: string; text?: string };
+    credibility?: ManagedCredibility[];
+    reviews?: ManagedReview[];
+    awards?: ManagedAward[];
+    warranty?: ManagedWarranty;
+    process?: ManagedProcessStep[];
+  };
+};
 
 async function apiGet<T>(path: string, optional = false): Promise<T | null> {
   if (!apiBase) return null;

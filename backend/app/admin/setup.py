@@ -1,4 +1,5 @@
 """Register ready-made, authenticated CRUD views and photo upload."""
+
 from pathlib import Path
 
 from fastapi import FastAPI
@@ -17,20 +18,35 @@ def seo_override_fields():
     # Not required: content managers can leave these advanced fields blank.
     return [
         StringField(
-            "seo_title", label="Advanced: custom SEO title (optional)",
+            "seo_title",
+            label="Advanced: custom SEO title (optional)",
             help_text="Leave blank: generated automatically from the page or project title.",
             exclude_from_list=True,
         ),
         TextAreaField(
-            "seo_description", label="Advanced: custom SEO description (optional)",
-            help_text="Leave blank: generated automatically from the real project or service description.",
-            rows=3, exclude_from_list=True,
+            "seo_description",
+            label="Advanced: custom SEO description (optional)",
+            help_text=(
+                "Leave blank: generated automatically from the real project or service description."
+            ),
+            rows=3,
+            exclude_from_list=True,
         ),
     ]
 
 
 class ServiceView(ModelView):
-    fields = ["id", "slug", "title", "short_description", "description", "includes_text", "capabilities_text", *seo_override_fields(), "published"]
+    fields = [
+        "id",
+        "slug",
+        "title",
+        "short_description",
+        "description",
+        "includes_text",
+        "capabilities_text",
+        *seo_override_fields(),
+        "published",
+    ]
     searchable_fields = ["title", "slug"]
     exclude_fields_from_create = ["id"]
     exclude_fields_from_edit = ["id"]
@@ -45,7 +61,28 @@ class CategoryView(ModelView):
 
 
 class ProjectView(ModelView):
-    fields = ["id", "title", "slug", "service", "category", "location", "summary", "description", "scope_text", EnumField("status", choices=[("draft", "Draft"), ("published", "Published"), ("hidden", "Hidden"), ("archived", "Archived")]), "featured", *seo_override_fields()]
+    fields = [
+        "id",
+        "title",
+        "slug",
+        "service",
+        "category",
+        "location",
+        "summary",
+        "description",
+        "scope_text",
+        EnumField(
+            "status",
+            choices=[
+                ("draft", "Draft"),
+                ("published", "Published"),
+                ("hidden", "Hidden"),
+                ("archived", "Archived"),
+            ],
+        ),
+        "featured",
+        *seo_override_fields(),
+    ]
     searchable_fields = ["title", "slug", "location"]
     exclude_fields_from_create = ["id"]
     exclude_fields_from_edit = ["id"]
@@ -90,8 +127,20 @@ def configure_admin(app: FastAPI, settings: Settings) -> None:
         secret_key=settings.admin_secret_key,
     )
     ImageView.fields = [
-        "id", "project", EnumField("stage", choices=[("before", "Before"), ("during", "During"), ("after", "After")]), "sort_order", "alt_text",
-        ImageField("file", storage=storage, upload_folder="projects", max_size=8 * 1024 * 1024, thumbnail_size=(320, 220)),
+        "id",
+        "project",
+        EnumField(
+            "stage", choices=[("before", "Before"), ("during", "During"), ("after", "After")]
+        ),
+        "sort_order",
+        "alt_text",
+        ImageField(
+            "file",
+            storage=storage,
+            upload_folder="projects",
+            max_size=8 * 1024 * 1024,
+            thumbnail_size=(320, 220),
+        ),
     ]
     admin.add_view(ServiceView(Service))
     admin.add_view(CategoryView(Category))

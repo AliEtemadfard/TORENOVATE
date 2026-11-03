@@ -16,7 +16,20 @@ from app.main import create_app
     ],
 )
 def test_cors_allowlist(environment, origins, origin, allowed) -> None:
-    settings = Settings(_env_file=None, environment=environment, cors_origins=origins)
+    cms_settings = {}
+    if environment == "production":
+        cms_settings = {
+            "database_url": "postgresql+psycopg://owner:password@localhost/test",
+            "admin_username": "owner",
+            "admin_password_hash": "pbkdf2_sha256$1$00$00",
+            "admin_secret_key": "test-secret-key-with-at-least-thirty-two-characters",
+        }
+    settings = Settings(
+        _env_file=None,
+        environment=environment,
+        cors_origins=origins,
+        **cms_settings,
+    )
     with TestClient(create_app(settings)) as client:
         response = client.get("/api/v1/health", headers={"Origin": origin})
         preflight = client.options(

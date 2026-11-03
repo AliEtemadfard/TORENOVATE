@@ -1,4 +1,5 @@
 """Public read-only API. Only approved (published) content is returned."""
+
 import mimetypes
 from pathlib import Path
 
@@ -72,7 +73,9 @@ def project_out(request: Request, project: Project) -> dict:
 
 @router.get("/services")
 def public_services(db: Session = Depends(session_dep)) -> list[dict]:
-    services = db.scalars(select(Service).where(Service.published.is_(True)).order_by(Service.id)).all()
+    services = db.scalars(
+        select(Service).where(Service.published.is_(True)).order_by(Service.id)
+    ).all()
     return [service_out(item) for item in services]
 
 
@@ -82,7 +85,9 @@ def public_projects(request: Request, db: Session = Depends(session_dep)) -> lis
         select(Project)
         .join(Project.service)
         .where(Project.status == "published", Service.published.is_(True))
-        .options(joinedload(Project.service), joinedload(Project.category), selectinload(Project.images))
+        .options(
+            joinedload(Project.service), joinedload(Project.category), selectinload(Project.images)
+        )
         .order_by(Project.created_at.desc(), Project.id.desc())
     ).all()
     return [project_out(request, item) for item in projects]
@@ -90,7 +95,9 @@ def public_projects(request: Request, db: Session = Depends(session_dep)) -> lis
 
 @router.get("/pages/{key}")
 def public_page(key: str, db: Session = Depends(session_dep)) -> dict:
-    page = db.scalar(select(PageContent).where(PageContent.page_key == key, PageContent.published.is_(True)))
+    page = db.scalar(
+        select(PageContent).where(PageContent.page_key == key, PageContent.published.is_(True))
+    )
     if page is None:
         raise HTTPException(status_code=404, detail="Page content not published")
     return {

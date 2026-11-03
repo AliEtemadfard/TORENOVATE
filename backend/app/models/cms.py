@@ -1,15 +1,16 @@
 """TORENOVATE managed content. Files live in storage; only metadata lives in DB."""
-from datetime import datetime, timezone
-import re
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, JSON, String, Text
+import re
+from datetime import UTC, datetime
+
+from sqlalchemy import JSON, Boolean, DateTime, ForeignKey, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship, validates
 
 from app.db.base import Base
 
 
 def utc_now() -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 class Service(Base):

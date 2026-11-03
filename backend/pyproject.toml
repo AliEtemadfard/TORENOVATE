@@ -36,6 +36,7 @@ line-length = 100
 
 [tool.ruff.lint]
 select = ["B", "E", "F", "I", "UP"]
+ignore = ["B008"]
 
 [tool.ruff.lint.isort]
 known-third-party = ["alembic"]

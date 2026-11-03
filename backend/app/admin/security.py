@@ -1,4 +1,5 @@
 """Single-owner login for an initial CMS. Use a real IdP/roles if adding staff users."""
+
 import hashlib
 import hmac
 import secrets
@@ -34,7 +35,6 @@ class OwnerAuth(AuthProvider):
     def __init__(self, settings: Settings) -> None:
         super().__init__()
         self.settings = settings
-
 
     async def login(
         self, username: str, password: str, remember_me: bool, request: Request

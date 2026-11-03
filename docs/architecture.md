@@ -42,6 +42,12 @@ this module imports the mock service/project collections; interactive components
 receive the minimal props they need. Replace its source with FastAPI reads when
 the API contract is agreed. The TypeScript view types are not database schemas.
 
+Stage 2 keeps the five-service prototype fixtures in `src/data/services.ts`, the
+shared six-stage workflow in `src/lib/process.ts`, and provisional credibility
+copy in `src/lib/trust.ts`. The optional CMS path remains unchanged. Published
+CMS data must be migrated or curated to the same five public categories before
+CMS-backed review; the frontend does not silently rewrite persisted CMS records.
+
 `/projects?category=<service-slug>` filters on the server with normal navigable
 links. Invalid or repeated query values fall back to all projects. Quote URLs
 support both `service` and `project`; a valid project takes precedence and supplies

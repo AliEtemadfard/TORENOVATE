@@ -4,8 +4,9 @@ Revision ID: 20261020_01
 Revises:
 Create Date: 2026-10-20
 """
-from alembic import op
+
 import sqlalchemy as sa
+from alembic import op
 
 revision = "20261020_01"
 down_revision = None
@@ -40,8 +41,18 @@ def upgrade() -> None:
         sa.Column("id", sa.Integer(), primary_key=True),
         sa.Column("slug", sa.String(160), nullable=False),
         sa.Column("title", sa.String(250), nullable=False),
-        sa.Column("service_id", sa.Integer(), sa.ForeignKey("services.id", ondelete="RESTRICT"), nullable=False),
-        sa.Column("category_id", sa.Integer(), sa.ForeignKey("categories.id", ondelete="RESTRICT"), nullable=False),
+        sa.Column(
+            "service_id",
+            sa.Integer(),
+            sa.ForeignKey("services.id", ondelete="RESTRICT"),
+            nullable=False,
+        ),
+        sa.Column(
+            "category_id",
+            sa.Integer(),
+            sa.ForeignKey("categories.id", ondelete="RESTRICT"),
+            nullable=False,
+        ),
         sa.Column("location", sa.String(240), nullable=False, server_default=""),
         sa.Column("summary", sa.Text(), nullable=False, server_default=""),
         sa.Column("description", sa.Text(), nullable=False, server_default=""),
@@ -50,16 +61,25 @@ def upgrade() -> None:
         sa.Column("featured", sa.Boolean(), nullable=False, server_default=sa.false()),
         sa.Column("seo_title", sa.String(250), nullable=False, server_default=""),
         sa.Column("seo_description", sa.Text(), nullable=False, server_default=""),
-        sa.Column("created_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()),
+        sa.Column(
+            "created_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()
+        ),
         sa.UniqueConstraint("slug"),
-        sa.CheckConstraint("status IN ('draft','published','hidden','archived')", name="status_valid"),
+        sa.CheckConstraint(
+            "status IN ('draft','published','hidden','archived')", name="status_valid"
+        ),
     )
     op.create_index("ix_projects_slug", "projects", ["slug"])
     op.create_index("ix_projects_status", "projects", ["status"])
     op.create_table(
         "project_images",
         sa.Column("id", sa.Integer(), primary_key=True),
-        sa.Column("project_id", sa.Integer(), sa.ForeignKey("projects.id", ondelete="CASCADE"), nullable=False),
+        sa.Column(
+            "project_id",
+            sa.Integer(),
+            sa.ForeignKey("projects.id", ondelete="CASCADE"),
+            nullable=False,
+        ),
         sa.Column("stage", sa.String(16), nullable=False, server_default="after"),
         sa.Column("sort_order", sa.Integer(), nullable=False, server_default="0"),
         sa.Column("alt_text", sa.String(250), nullable=False, server_default=""),

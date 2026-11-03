@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useRef, useState } from "react";
 
 const links = [
+  ["Home", "/"],
   ["Services", "/services"],
   ["Projects", "/projects"],
   ["Our Process", "/process"],
@@ -34,7 +35,10 @@ function Navigation({ pathname }: { pathname: string }) {
       }}
     >
       <div className="site-header__inner container">
-        <Link className="wordmark" href="/" onClick={() => setOpen(false)}>TORENOVATE</Link>
+        <Link className="wordmark" href="/" onClick={() => setOpen(false)}>
+          <span>TORENOVATE</span>
+          <span className="wordmark__note">Official TORENOVATE logo required from client</span>
+        </Link>
         <button ref={menuButton} className="menu-button" type="button" aria-expanded={open} aria-controls="main-navigation" onClick={() => setOpen(!open)}>
           {open ? "Close menu" : "Menu"}
         </button>

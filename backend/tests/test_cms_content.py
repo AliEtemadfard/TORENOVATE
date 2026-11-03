@@ -1,4 +1,5 @@
 """Database-backed public CMS tests (SQLite, no external services)."""
+
 from pathlib import Path
 
 from fastapi import FastAPI
@@ -14,7 +15,9 @@ from app.models.cms import Category, PageContent, Project, ProjectImage, Service
 
 
 def test_draft_hidden_published_and_photos(tmp_path: Path) -> None:
-    engine = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
+    engine = create_engine(
+        "sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool
+    )
     Base.metadata.create_all(engine)
 
     def db_dep():
@@ -24,14 +27,20 @@ def test_draft_hidden_published_and_photos(tmp_path: Path) -> None:
     app = FastAPI()
     app.include_router(router, prefix="/api/v1")
     app.dependency_overrides[session_dep] = db_dep
-    app.dependency_overrides[get_settings] = lambda: Settings(media_dir=str(tmp_path), environment="test")
+    app.dependency_overrides[get_settings] = lambda: Settings(
+        media_dir=str(tmp_path), environment="test"
+    )
     client = TestClient(app)
     with Session(engine) as db:
         service = Service(slug="kitchen", title="Kitchen", published=True)
         category = Category(slug="kitchen", title="Kitchen")
         project = Project(
-            slug="first-kitchen", title="A real renovation", service=service,
-            category=category, status="draft", featured=True,
+            slug="first-kitchen",
+            title="A real renovation",
+            service=service,
+            category=category,
+            status="draft",
+            featured=True,
         )
         db.add(project)
         db.commit()
@@ -39,7 +48,14 @@ def test_draft_hidden_published_and_photos(tmp_path: Path) -> None:
     with Session(engine) as db:
         project = db.query(Project).one()
         project.status = "published"
-        db.add(ProjectImage(project=project, stage="after", alt_text="Completed kitchen", file={"key": "projects/kitchen.png"}))
+        db.add(
+            ProjectImage(
+                project=project,
+                stage="after",
+                alt_text="Completed kitchen",
+                file={"key": "projects/kitchen.png"},
+            )
+        )
         db.commit()
     image_path = tmp_path / "projects" / "kitchen.png"
     image_path.parent.mkdir(parents=True, exist_ok=True)
@@ -58,7 +74,9 @@ def test_draft_hidden_published_and_photos(tmp_path: Path) -> None:
 
 
 def test_pages_must_be_published() -> None:
-    engine = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
+    engine = create_engine(
+        "sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool
+    )
     Base.metadata.create_all(engine)
 
     def db_dep():

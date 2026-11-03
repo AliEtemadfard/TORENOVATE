@@ -38,6 +38,34 @@ while (pending.length) {
   }
 }
 const cards = (html) => (html.match(/<article\b[^>]*class="card project-card"/g) ?? []).length;
+const servicesHtml = await read("/services");
+assert.equal((servicesHtml.match(/<article\b[^>]*class="card service-card/g) ?? []).length, 5, "Exactly five primary services");
+for (const [slug, title] of [
+  ["general-contracting", "General Contracting"],
+  ["basement-renovation", "Basement Renovations"],
+  ["kitchen-renovation", "Kitchen Renovations"],
+  ["bathroom-renovation", "Bathroom Renovations"],
+  ["exterior-decks", "Decks &amp; Exterior"],
+]) {
+  assert(servicesHtml.includes(title), `${title}: service title`);
+  await read(`/services/${slug}`);
+}
+
+const processHtml = await read("/process");
+let previousProcessIndex = -1;
+for (const step of ["Site Visit &amp; Consultation", "Estimate", "Contract", "Construction", "Handover", "Warranty &amp; Support"]) {
+  const index = processHtml.indexOf(step);
+  assert(index > previousProcessIndex, `${step}: six-stage order`);
+  previousProcessIndex = index;
+}
+
+const legacyService = await fetch(new URL("/services/interior-renovation", base), {
+  redirect: "manual",
+  signal: AbortSignal.timeout(15000),
+});
+assert([307, 308].includes(legacyService.status), "Legacy Interior Renovation redirect status");
+assert.equal(legacyService.headers.get("location"), "/services/general-contracting", "Legacy service redirect target");
+
 assert.equal(cards(await read("/projects?category=basement-renovation")), 1);
 assert.equal(cards(await read("/projects?category=unknown")), cards(await read("/projects")));
 assert.equal(cards(await read("/projects?category=kitchen-renovation&category=basement-renovation")), cards(await read("/projects")));

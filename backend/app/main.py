@@ -20,8 +20,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
     application.include_router(api_router, prefix=settings.api_v1_prefix)
     # Health remains database-independent for local development and tests.
-    if any([settings.admin_username, settings.admin_password_hash, settings.admin_secret_key]) or settings.environment == "production":
+    if (
+        any([settings.admin_username, settings.admin_password_hash, settings.admin_secret_key])
+        or settings.environment == "production"
+    ):
         from app.admin.setup import configure_admin
+
         configure_admin(application, settings)
     return application
 

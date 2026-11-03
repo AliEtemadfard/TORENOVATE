@@ -6,6 +6,11 @@ export type Service = {
   description: string;
   includes: string[];
   capabilities: string[];
+  scopeGroups?: { title: string; items: string[] }[];
+  expectations?: string[];
+  image?: string;
+  imageAlt?: string;
+  primary?: boolean;
   seoTitle?: string;
   seoDescription?: string;
 };

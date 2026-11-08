@@ -27,7 +27,7 @@ export default async function ContactPage({ searchParams }: { searchParams: Prom
     <>
       <PageHero title={content?.headline || "Request a quote"}>
         <p className="lead">{content?.intro || "Share a few details about your renovation."}</p>
-        <p>This preview form does not send or save information.</p>
+        <p>Submit the project details below and the TORENOVATE team will follow up.</p>
       </PageHero>
       <Section title="Start the conversation">
         <div className="contact-layout">

@@ -12,12 +12,14 @@ export type ManagedReview = {
   reviewer: string;
   text: string;
   source: string;
+  rating?: number;
   date?: string;
   href?: string;
   approved?: boolean;
 };
 export type ManagedAward = { title: string; text: string; href?: string; approved?: boolean };
 export type ManagedWarranty = { title?: string; text?: string };
+export type ManagedProfileLinks = { googleReviews?: string; homeStars?: string };
 export type ManagedProcessStep = { title: string; summary: string; detail: string };
 export type ManagedPage = {
   key: string;
@@ -33,9 +35,43 @@ export type ManagedPage = {
     reviews?: ManagedReview[];
     awards?: ManagedAward[];
     warranty?: ManagedWarranty;
+    profiles?: ManagedProfileLinks;
     process?: ManagedProcessStep[];
   };
 };
+
+const canonicalServiceSlugs = [
+  "general-contracting",
+  "basement-renovation",
+  "kitchen-renovation",
+  "bathroom-renovation",
+  "exterior-decks",
+] as const;
+
+function withCanonicalServiceFallback(managed: Service[]): Service[] {
+  const managedBySlug = new Map(managed.map((service) => [service.slug, service]));
+  const fallbackBySlug = new Map(mockServices.map((service) => [service.slug, service]));
+
+  return canonicalServiceSlugs.map((slug) => {
+    const fallback = fallbackBySlug.get(slug)!;
+    const service = managedBySlug.get(slug);
+    if (!service) return fallback;
+    return {
+      ...fallback,
+      ...service,
+      title: service.title?.trim() || fallback.title,
+      shortDescription: service.shortDescription?.trim() || fallback.shortDescription,
+      description: service.description?.trim() || fallback.description,
+      includes: service.includes?.length ? service.includes : fallback.includes,
+      capabilities: service.capabilities?.length ? service.capabilities : fallback.capabilities,
+      expectations: service.expectations?.length ? service.expectations : fallback.expectations,
+      scopeGroups: service.scopeGroups?.length ? service.scopeGroups : fallback.scopeGroups,
+      image: service.image || fallback.image,
+      imageAlt: service.imageAlt?.trim() || fallback.imageAlt,
+      primary: slug === "general-contracting",
+    };
+  });
+}
 
 async function apiGet<T>(path: string, optional = false): Promise<T | null> {
   if (!apiBase) return null;
@@ -49,7 +85,7 @@ async function apiGet<T>(path: string, optional = false): Promise<T | null> {
 
 export async function getServices(): Promise<Service[]> {
   if (!apiBase) return mockServices;
-  return (await apiGet<Service[]>("/services")) ?? [];
+  return withCanonicalServiceFallback((await apiGet<Service[]>("/services")) ?? []);
 }
 
 export async function getService(slug: string): Promise<Service | undefined> {

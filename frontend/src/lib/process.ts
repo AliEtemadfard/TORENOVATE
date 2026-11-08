@@ -10,5 +10,5 @@ export const projectProcess: ProcessStep[] = [
   { title: "Contract", summary: "Document the agreed scope, responsibilities, and project terms.", detail: "Record the agreed work, responsibilities, payment structure, and project conditions before construction begins." },
   { title: "Construction", summary: "Coordinate work, specialist trades, and project progress.", detail: "Sequence construction activities and coordinate specialist subcontractors where required while keeping the project scope and progress visible." },
   { title: "Handover", summary: "Review the completed work and discuss outstanding items.", detail: "Walk through the completed scope, identify any outstanding items, and review the transition from construction to project completion." },
-  { title: "Warranty & Support", summary: "Confirm applicable workmanship coverage and post-project communication.", detail: "Review the workmanship warranty terms that apply to the specific project scope and explain how post-project questions or concerns should be communicated." },
+  { title: "Warranty & Support", summary: "Explain the applicable workmanship warranty and provide post-completion support.", detail: "Warranty coverage depends on the project scope and the terms of the agreement. The applicable coverage and post-completion support are reviewed at handover." },
 ];

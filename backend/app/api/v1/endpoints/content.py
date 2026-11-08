@@ -1,6 +1,5 @@
 """Public read-only API. Only approved (published) content is returned."""
 
-import mimetypes
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -11,6 +10,7 @@ from sqlalchemy.orm import Session, joinedload, selectinload
 from app.core.config import Settings, get_settings
 from app.db.session import get_engine
 from app.models.cms import PRIMARY_SERVICE_SLUGS, PageContent, Project, ProjectImage, Service
+from app.services.media import IMAGE_MEDIA_TYPES
 
 router = APIRouter(tags=["Public content"])
 
@@ -24,6 +24,23 @@ def lines(raw: str) -> list[str]:
     return [line.strip() for line in (raw or "").splitlines() if line.strip()]
 
 
+def scope_groups(raw: object) -> list[dict]:
+    if not isinstance(raw, list):
+        return []
+    groups = []
+    for value in raw:
+        if not isinstance(value, dict):
+            continue
+        title = value.get("title")
+        items = value.get("items")
+        if not isinstance(title, str) or not title.strip() or not isinstance(items, list):
+            continue
+        clean_items = [item.strip() for item in items if isinstance(item, str) and item.strip()]
+        if clean_items:
+            groups.append({"title": title.strip(), "items": clean_items})
+    return groups
+
+
 def service_out(request: Request, service: Service) -> dict:
     image_key = public_file_key(service.cover_image)
     return {
@@ -34,8 +51,10 @@ def service_out(request: Request, service: Service) -> dict:
         "includes": lines(service.includes_text),
         "capabilities": lines(service.capabilities_text),
         "expectations": lines(service.expectations_text),
+        "scopeGroups": scope_groups(service.scope_groups),
         "image": str(request.url_for("public_project_image", key=image_key)) if image_key else None,
         "imageAlt": service.cover_image_alt,
+        "primary": service.slug == "general-contracting",
         "seoTitle": service.seo_title,
         "seoDescription": service.seo_description,
     }
@@ -70,6 +89,8 @@ def image_out(request: Request, project: Project, photo: ProjectImage) -> dict |
         "order": photo.sort_order,
         "caption": photo.caption,
         "illustrative": photo.illustrative,
+        "width": photo.file.get("width") if isinstance(photo.file, dict) else None,
+        "height": photo.file.get("height") if isinstance(photo.file, dict) else None,
     }
 
 
@@ -94,9 +115,11 @@ def project_out(request: Request, project: Project) -> dict:
         "id": project.id,
         "slug": project.slug,
         "title": project.title,
-        "category": project.category.title,
-        "categorySlug": project.category.slug,
+        # Compatibility aliases: a project's service is its only taxonomy.
+        "category": project.service.title,
+        "categorySlug": project.service.slug,
         "serviceSlug": project.service.slug,
+        "serviceTitle": project.service.title,
         "location": project.location,
         "summary": project.summary,
         "description": project.description,
@@ -125,7 +148,20 @@ def public_services(request: Request, db: Session = Depends(session_dep)) -> lis
         .where(Service.published.is_(True), Service.slug.in_(PRIMARY_SERVICE_SLUGS))
         .order_by(Service.id)
     ).all()
-    return [service_out(request, item) for item in services]
+    order = {
+        slug: index
+        for index, slug in enumerate(
+            (
+                "general-contracting",
+                "basement-renovation",
+                "kitchen-renovation",
+                "bathroom-renovation",
+                "exterior-decks",
+            )
+        )
+    }
+    ordered_services = sorted(services, key=lambda item: order[item.slug])
+    return [service_out(request, item) for item in ordered_services]
 
 
 @router.get("/projects")
@@ -136,7 +172,6 @@ def public_projects(request: Request, db: Session = Depends(session_dep)) -> lis
         .where(Project.status == "published", Service.published.is_(True))
         .options(
             joinedload(Project.service),
-            joinedload(Project.category),
             selectinload(Project.images),
             selectinload(Project.related_services),
             selectinload(Project.related_projects),
@@ -158,7 +193,6 @@ def public_project(slug: str, request: Request, db: Session = Depends(session_de
         )
         .options(
             joinedload(Project.service),
-            joinedload(Project.category),
             selectinload(Project.images),
             selectinload(Project.related_services),
             selectinload(Project.related_projects),
@@ -230,7 +264,7 @@ def public_project_image(
         )
     if not authorized:
         raise HTTPException(status_code=404)
-    content_type, _ = mimetypes.guess_type(target.name)
-    if content_type not in {"image/jpeg", "image/png", "image/webp", "image/gif"}:
+    content_type = IMAGE_MEDIA_TYPES.get(target.suffix.lower())
+    if content_type is None:
         raise HTTPException(status_code=404)
     return FileResponse(target, media_type=content_type)

@@ -1,20 +1,36 @@
 """Register ready-made, authenticated CRUD views and photo upload."""
 
+from html import escape
 from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.responses import RedirectResponse
 from starlette.middleware.sessions import SessionMiddleware
 from starlette.requests import Request
-from starlette_admin import EnumField, ImageField, JSONField, StringField, TextAreaField
+from starlette_admin import (
+    DateTimeField,
+    EnumField,
+    ImageField,
+    JSONField,
+    StringField,
+    TextAreaField,
+)
 from starlette_admin.actions import row_action
 from starlette_admin.contrib.sqla import Admin, ModelView
+from starlette_admin.types import RequestAction
 
 from app.admin.security import OwnerAuth
 from app.admin.tools import mount_admin_tools
 from app.core.config import Settings
 from app.db.session import get_engine
-from app.models.cms import Category, PageContent, Project, ProjectImage, Service
+from app.models.cms import (
+    PRIMARY_SERVICE_SLUGS,
+    PageContent,
+    Project,
+    ProjectImage,
+    QuoteRequest,
+    Service,
+)
 from app.services.media import MAX_UPLOAD_BYTES, OptimizedImageStorage
 
 
@@ -39,30 +55,52 @@ def seo_override_fields():
     ]
 
 
-class ServiceView(ModelView):
+class TitledModelView(ModelView):
+    """Use a readable title for relation options and selected values."""
+
+    async def repr(self, obj, request: Request) -> str:
+        return obj.title
+
+    async def select2_result(self, obj, request: Request) -> str:
+        return f"<span>{escape(obj.title)}</span>"
+
+
+class PrimaryTaxonomyView(TitledModelView):
+    """Keep legacy records manageable but exclude them from new relation choices."""
+
+    def get_list_query(self, request: Request):
+        query = super().get_list_query(request)
+        if request.state.action == RequestAction.RELATION_LOOKUP:
+            query = query.where(self.model.slug.in_(PRIMARY_SERVICE_SLUGS))
+        return query
+
+    def get_count_query(self, request: Request):
+        query = super().get_count_query(request)
+        if request.state.action == RequestAction.RELATION_LOOKUP:
+            query = query.where(self.model.slug.in_(PRIMARY_SERVICE_SLUGS))
+        return query
+
+
+class ServiceView(PrimaryTaxonomyView):
     searchable_fields = ["title", "slug"]
-    can_create = False
-    can_delete = False
+
+    def can_create(self, request: Request) -> bool:
+        return False
+
+    def can_delete(self, request: Request) -> bool:
+        return False
+
     exclude_fields_from_create = ["id"]
     exclude_fields_from_edit = ["id"]
     page_size = 25
 
 
-class CategoryView(ModelView):
-    fields = ["id", "slug", "title", "sort_order"]
-    searchable_fields = ["title"]
-    can_create = False
-    can_edit = False
-    can_delete = False
-
-
-class ProjectView(ModelView):
+class ProjectView(TitledModelView):
     fields = [
         "id",
         "title",
-        StringField("slug", label="Stable service slug", read_only=True),
+        StringField("slug", label="Project URL slug", required=True),
         "service",
-        "category",
         "location",
         "summary",
         "description",
@@ -152,6 +190,42 @@ class PageContentView(ModelView):
     exclude_fields_from_edit = ["id"]
 
 
+class QuoteRequestView(ModelView):
+    fields = [
+        "id",
+        StringField("name", read_only=True),
+        StringField("email", read_only=True),
+        StringField("phone", read_only=True),
+        StringField("location", read_only=True),
+        StringField("service_slug", label="Service", read_only=True),
+        StringField("project_slug", label="Related project", read_only=True),
+        StringField("timing", read_only=True),
+        TextAreaField("description", read_only=True, rows=7),
+        StringField("budget", read_only=True),
+        EnumField(
+            "status",
+            choices=[
+                ("new", "New"),
+                ("reviewed", "Reviewed"),
+                ("contacted", "Contacted"),
+                ("closed", "Closed"),
+            ],
+        ),
+        DateTimeField("created_at", read_only=True),
+    ]
+    searchable_fields = ["name", "email", "service_slug", "project_slug"]
+    page_size = 25
+
+    def can_create(self, request: Request) -> bool:
+        return False
+
+    def can_delete(self, request: Request) -> bool:
+        return False
+
+    def can_export(self, request: Request) -> bool:
+        return False
+
+
 def configure_admin(app: FastAPI, settings: Settings) -> None:
     if not settings.database_url:
         raise RuntimeError("DATABASE_URL required for CMS")
@@ -189,6 +263,14 @@ def configure_admin(app: FastAPI, settings: Settings) -> None:
             "capabilities_text", label="Typical project activities (one per line)", rows=7
         ),
         TextAreaField("expectations_text", label="What clients can expect (one per line)", rows=7),
+        JSONField(
+            "scope_groups",
+            label="Grouped service scope",
+            help_text=(
+                'Optional list of sections using [{"title": "...", '
+                '"items": ["..."]}]. Used for General Contracting subsections.'
+            ),
+        ),
         "cover_image_alt",
         ImageField(
             "cover_image",
@@ -227,10 +309,8 @@ def configure_admin(app: FastAPI, settings: Settings) -> None:
         ),
     ]
     admin.add_view(ServiceView(Service))
-    # Categories remain visible for relation selection and compatibility, but
-    # taxonomy changes are migration-owned rather than free-form CMS actions.
-    admin.add_view(CategoryView(Category))
     admin.add_view(ProjectView(Project))
     admin.add_view(ImageView(ProjectImage))
     admin.add_view(PageContentView(PageContent))
+    admin.add_view(QuoteRequestView(QuoteRequest))
     admin.mount_to(app)

@@ -1,4 +1,6 @@
 # Environment and secrets
+/test.txt
+/client_notes/
 .env
 .env.*
 !.env.example

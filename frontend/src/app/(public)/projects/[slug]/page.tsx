@@ -36,7 +36,7 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
       <section className="project-hero">
         <div className="container project-hero__layout">
           <div className="project-hero__content">
-            <p className="eyebrow">{project.category}</p>
+            <p className="eyebrow">{project.serviceTitle}</p>
             <h1>{project.title}</h1>
             {project.summary && <p className="lead">{project.summary}</p>}
             <div className="button-row">
@@ -46,7 +46,7 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
           </div>
           <figure className="project-hero__visual">
             {cover?.url ? (
-              <img src={cover.url} alt={cover.alt ?? cover.label} />
+              <img src={cover.url} alt={cover.alt ?? cover.label} width={cover.width} height={cover.height} />
             ) : (
               <PlaceholderImage label={`${project.title} cover image`} tall />
             )}

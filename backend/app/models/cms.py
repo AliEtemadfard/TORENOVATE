@@ -60,6 +60,7 @@ class Service(Base):
     includes_text: Mapped[str] = mapped_column(Text, default="")
     capabilities_text: Mapped[str] = mapped_column(Text, default="")
     expectations_text: Mapped[str] = mapped_column(Text, default="")
+    scope_groups: Mapped[list] = mapped_column(JSON, default=list)
     cover_image: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     cover_image_alt: Mapped[str] = mapped_column(String(250), default="")
     # Optional advanced overrides; blank values use automatic SEO templates.
@@ -67,25 +68,6 @@ class Service(Base):
     seo_description: Mapped[str] = mapped_column(Text, default="")
     published: Mapped[bool] = mapped_column(Boolean, default=False)
     projects: Mapped[list["Project"]] = relationship(back_populates="service")
-
-    @validates("slug")
-    def validate_slug(self, key: str, value: str) -> str:
-        if not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", value or ""):
-            raise ValueError("Slug must contain lowercase letters, digits and hyphens only")
-        return value
-
-    def __str__(self) -> str:
-        return self.title
-
-
-class Category(Base):
-    __tablename__ = "categories"
-
-    id: Mapped[int] = mapped_column(primary_key=True)
-    slug: Mapped[str] = mapped_column(String(120), unique=True)
-    title: Mapped[str] = mapped_column(String(200))
-    sort_order: Mapped[int] = mapped_column(Integer, default=0)
-    projects: Mapped[list["Project"]] = relationship(back_populates="category")
 
     @validates("slug")
     def validate_slug(self, key: str, value: str) -> str:
@@ -105,9 +87,7 @@ class Project(Base):
     slug: Mapped[str] = mapped_column(String(160), unique=True)
     title: Mapped[str] = mapped_column(String(250))
     service_id: Mapped[int] = mapped_column(ForeignKey("services.id", ondelete="RESTRICT"))
-    category_id: Mapped[int] = mapped_column(ForeignKey("categories.id", ondelete="RESTRICT"))
     service: Mapped[Service] = relationship(back_populates="projects")
-    category: Mapped[Category] = relationship(back_populates="projects")
     location: Mapped[str] = mapped_column(String(240), default="")
     summary: Mapped[str] = mapped_column(Text, default="")
     description: Mapped[str] = mapped_column(Text, default="")
@@ -167,10 +147,10 @@ class Project(Base):
             raise ValueError("Invalid gallery layout")
         return value
 
-    @validates("service", "category")
+    @validates("service")
     def validate_primary_taxonomy(self, key: str, value):
         if value is not None and value.slug not in PRIMARY_SERVICE_SLUGS:
-            raise ValueError("Projects must use one of the five primary service categories")
+            raise ValueError("Projects must use one of the five primary services")
         return value
 
     def __str__(self) -> str:
@@ -217,3 +197,33 @@ class PageContent(Base):
 
     def __str__(self) -> str:
         return self.page_key
+
+
+class QuoteRequest(Base):
+    """Private customer inquiry; never exposed through a public read endpoint."""
+
+    __tablename__ = "quote_requests"
+    __table_args__ = (Index("ix_quote_requests_created_at", "created_at"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(120))
+    email: Mapped[str] = mapped_column(String(254))
+    phone: Mapped[str] = mapped_column(String(50), default="")
+    location: Mapped[str] = mapped_column(String(200), default="")
+    service_slug: Mapped[str] = mapped_column(String(120), default="")
+    project_slug: Mapped[str] = mapped_column(String(160), default="")
+    timing: Mapped[str] = mapped_column(String(80), default="")
+    description: Mapped[str] = mapped_column(Text)
+    budget: Mapped[str] = mapped_column(String(120), default="")
+    status: Mapped[str] = mapped_column(String(20), default="new", index=True)
+    idempotency_key: Mapped[str] = mapped_column(String(80), unique=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+
+    @validates("status")
+    def validate_status(self, key: str, value: str) -> str:
+        if value not in {"new", "reviewed", "contacted", "closed"}:
+            raise ValueError("Invalid inquiry status")
+        return value
+
+    def __str__(self) -> str:
+        return f"{self.name} / {self.created_at:%Y-%m-%d}"

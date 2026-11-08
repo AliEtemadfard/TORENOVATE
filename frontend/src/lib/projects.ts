@@ -58,6 +58,8 @@ export function normalizeProject(project: Project): NormalizedProject {
 
   return {
     ...project,
+    category: project.serviceTitle,
+    categorySlug: project.serviceSlug,
     images,
     beforeImages: images.filter((image) => image.stage === "before"),
     duringImages: images.filter((image) => image.stage === "during"),

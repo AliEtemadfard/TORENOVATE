@@ -22,8 +22,7 @@ export const projects: Project[] = [
   {
     slug: "willowdale-full-home-refresh",
     title: "Whole-Home Coordination Preview",
-    category: "General Contracting",
-    categorySlug: "general-contracting",
+    serviceTitle: "General Contracting",
     serviceSlug: "general-contracting",
     location: provisionalLocation,
     summary: "A layout demonstration for a project documented before, during, and after construction.",
@@ -43,8 +42,7 @@ export const projects: Project[] = [
   {
     slug: "modern-basement-richmond-hill",
     title: "Basement Renovation Preview",
-    category: "Basement Renovations",
-    categorySlug: "basement-renovation",
+    serviceTitle: "Basement Renovation",
     serviceSlug: "basement-renovation",
     location: provisionalLocation,
     summary: "A before-and-after case-study layout for a project without construction-progress photography.",
@@ -63,8 +61,7 @@ export const projects: Project[] = [
   {
     slug: "calm-ensuite-markham",
     title: "Ensuite Final Photography Preview",
-    category: "Bathroom Renovations",
-    categorySlug: "bathroom-renovation",
+    serviceTitle: "Bathroom Renovation",
     serviceSlug: "bathroom-renovation",
     location: provisionalLocation,
     summary: "A polished final-only project presentation for cases without earlier-stage photographs.",
@@ -82,8 +79,7 @@ export const projects: Project[] = [
   {
     slug: "family-kitchen-north-york",
     title: "Kitchen Final Photography Preview",
-    category: "Kitchen Renovations",
-    categorySlug: "kitchen-renovation",
+    serviceTitle: "Kitchen Renovation",
     serviceSlug: "kitchen-renovation",
     location: provisionalLocation,
     summary: "An illustrative final-only kitchen case-study configuration for design review.",
@@ -100,8 +96,7 @@ export const projects: Project[] = [
   {
     slug: "bright-main-floor-vaughan",
     title: "Main-Floor Coordination Preview",
-    category: "General Contracting",
-    categorySlug: "general-contracting",
+    serviceTitle: "General Contracting",
     serviceSlug: "general-contracting",
     summary: "A metadata-light example that verifies optional project details can be omitted safely.",
     description: "This illustrative fixture intentionally omits location, objectives, and status to verify that the case-study layout only displays meaningful information.",
@@ -116,8 +111,7 @@ export const projects: Project[] = [
   {
     slug: "cedar-deck-aurora",
     title: "Deck & Exterior Preview",
-    category: "Decks & Exterior",
-    categorySlug: "exterior-decks",
+    serviceTitle: "Decks & Exterior Renovation",
     serviceSlug: "exterior-decks",
     location: provisionalLocation,
     summary: "An image-free project record that verifies the approved-photography fallback state.",

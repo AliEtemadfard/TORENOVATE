@@ -17,6 +17,7 @@ export default async function HomePage() {
   const [projects, services, content] = await Promise.all([getProjects(), getServices(), getPageContent("home")]);
   const featuredProjects = projects.filter((project) => project.featured).slice(0, 3);
   const managed = content?.structuredData;
+  const usingIllustrativeFixtures = !process.env.CMS_API_URL;
 
   return (
     <>
@@ -31,11 +32,12 @@ export default async function HomePage() {
         />
         <div className="home-hero__scrim" />
         <div className="container home-hero__content">
+          <Image className="home-hero__brand" src="/brand/torenovate-logo-full.png" alt="TORENOVATE — Premium Build & Renovate" width={2171} height={724} priority />
           <p className="eyebrow eyebrow--light">Toronto &amp; GTA residential contracting</p>
           <h1 id="home-hero-heading">{content?.headline || "Premium Build & Renovate"}</h1>
           <p className="home-hero__lead">{content?.intro || "Professional Residential General Contracting, Construction & Renovations Across Toronto and the GTA."}</p>
           <div className="button-row">
-            <Link className="button button--warm" href="/contact">Request a Quote</Link>
+            <Link className="button" href="/contact">Request a Quote</Link>
             <Link className="button button--ghost" href="/projects">Explore Our Projects</Link>
           </div>
           <p className="illustrative-note">Illustrative image — approved TORENOVATE photography required.</p>
@@ -50,14 +52,13 @@ export default async function HomePage() {
           </div>
           <div className="intro-split__copy">
             <p className="lead">TORENOVATE is positioned for homeowners planning complete, coordinated residential renovation work rather than isolated handyman tasks.</p>
-            <p className="temporary-note">(Client confirmation required)</p>
             <Link className="text-link" href="/about">About TORENOVATE <span aria-hidden="true">→</span></Link>
           </div>
         </div>
       </Section>
 
       <Section title="Services for a connected scope" tone="muted">
-        <p className="section-intro">Explore the current service structure. Final service descriptions remain subject to client confirmation.</p>
+        <p className="section-intro">Explore five connected services, with General Contracting as the primary project-delivery service.</p>
         <div className="card-grid card-grid--three services-grid">{services.map((service) => <ServiceCard key={service.slug} service={service} />)}</div>
         <p className="section-link"><Link className="text-link" href="/services">Explore all services <span aria-hidden="true">→</span></Link></p>
       </Section>
@@ -67,10 +68,11 @@ export default async function HomePage() {
           <div><p className="eyebrow">Portfolio direction</p><h2>Featured project examples</h2></div>
           <Link className="text-link" href="/projects">Explore our projects <span aria-hidden="true">→</span></Link>
         </div>
-        <p className="section-intro">Conceptual project examples and imagery for design review only — not completed TORENOVATE work.</p>
-        <div className="card-grid project-grid">
-          {featuredProjects.map((project) => <ProjectCard key={project.slug} project={project} />)}
-        </div>
+        {featuredProjects.length ? (
+          <><p className="section-intro">{usingIllustrativeFixtures ? "Illustrative layout examples for development review — not completed TORENOVATE work." : "Published TORENOVATE projects selected for the homepage."}</p><div className="card-grid project-grid">{featuredProjects.map((project) => <ProjectCard key={project.slug} project={project} />)}</div></>
+        ) : (
+          <div className="portfolio-empty"><h3>Project portfolio in preparation</h3><p>Verified TORENOVATE project photographs and descriptions will be published here after client approval.</p></div>
+        )}
       </Section>
 
       <Section tone="muted">
@@ -90,7 +92,7 @@ export default async function HomePage() {
         <TrustSignals signals={managed?.credibility} />
       </Section>
 
-      <Section title="Customer reviews & recognition" tone="muted"><ReviewsRecognition reviews={managed?.reviews} awards={managed?.awards} /></Section>
+      <Section title="Customer reviews & recognition" tone="muted"><ReviewsRecognition reviews={managed?.reviews} awards={managed?.awards} profiles={managed?.profiles} /></Section>
 
       <Section><WarrantySupport warranty={managed?.warranty} /></Section>
 

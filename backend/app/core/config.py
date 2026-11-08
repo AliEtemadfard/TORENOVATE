@@ -17,6 +17,8 @@ class Settings(BaseSettings):
     admin_password_hash: str | None = None
     admin_secret_key: str | None = None
     media_dir: str = str(BACKEND_DIR / "uploads")
+    quote_rate_limit: int = 5
+    quote_rate_window_seconds: int = 600
 
     model_config = SettingsConfigDict(
         env_file=BACKEND_DIR / ".env",

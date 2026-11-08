@@ -49,12 +49,12 @@ export function ProjectCard({
     <article className="card project-card">
       <Link className="project-card__image" href={`/projects/${project.slug}`} aria-label={`View ${project.title}`}>
         {cover?.url ? (
-          <img src={cover.url} alt={cover.alt ?? cover.label} loading="lazy" />
+          <img src={cover.url} alt={cover.alt ?? cover.label} width={cover.width} height={cover.height} loading="lazy" decoding="async" />
         ) : (
           <PlaceholderImage label={`${project.title} cover image`} />
         )}
       </Link>
-      <p className="eyebrow">{illustrative ? "Illustrative example" : "Project"} · {project.category}</p>
+      <p className="eyebrow">{illustrative ? "Illustrative example" : "Project"} · {project.serviceTitle}</p>
       <h3><Link href={`/projects/${project.slug}`}>{project.title} <span aria-hidden="true">→</span></Link></h3>
       {project.location && <p className="project-location">{project.location}</p>}
       <p>{project.summary}</p>

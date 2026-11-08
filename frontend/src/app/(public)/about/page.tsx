@@ -31,7 +31,7 @@ export default async function AboutPage() {
         </div>
       </Section>
       <Section title="General contracting positioning" tone="muted">
-        <div className="content-measure"><p className="lead">{managed?.positioning?.text || "TORENOVATE is presented as a partner for homeowners planning connected improvement projects, coordinating scope, trades, timing, and the details that bring a renovation together."}</p>{!managed?.positioning?.text && <p className="temporary-note">(Client confirmation required)</p>}</div>
+        <div className="content-measure"><p className="lead">{managed?.positioning?.text || "TORENOVATE is a partner for homeowners planning connected improvement projects, coordinating scope, trades, timing, and the details that bring a renovation together."}</p></div>
       </Section>
       <Section>
         <div className="section-heading-row"><div><p className="eyebrow">Working approach</p><h2>Designed to make the client journey clearer.</h2></div></div>
@@ -45,11 +45,14 @@ export default async function AboutPage() {
         <p className="section-intro">A restrained preview of credibility information identified by the client. Documentation and exact wording are required before publication.</p>
         <TrustSignals signals={managed?.credibility} />
       </Section>
-      <Section title="Reviews & recognition"><ReviewsRecognition reviews={managed?.reviews} awards={managed?.awards} /></Section>
+      <Section title="Reviews & recognition"><ReviewsRecognition reviews={managed?.reviews} awards={managed?.awards} profiles={managed?.profiles} /></Section>
       <Section tone="muted"><WarrantySupport warranty={managed?.warranty} /></Section>
       <Section title="Selected project examples" tone="muted">
-        <p className="section-intro">Illustrative examples only — client-approved project photography required.</p>
-        <div className="card-grid">{projects.filter((project) => project.featured).slice(0, 3).map((project) => <ProjectCard key={project.slug} project={project} />)}</div>
+        {projects.some((project) => project.featured) ? (
+          <div className="card-grid">{projects.filter((project) => project.featured).slice(0, 3).map((project) => <ProjectCard key={project.slug} project={project} />)}</div>
+        ) : (
+          <div className="portfolio-empty"><h3>Verified project stories are coming</h3><p>Only genuine TORENOVATE work will be shown in this section.</p></div>
+        )}
         <p className="section-link"><Link className="text-link" href="/projects">View all project examples <span aria-hidden="true">→</span></Link></p>
       </Section>
       <CTASection title="Discuss your renovation" description="Tell us what you are planning for your home." />

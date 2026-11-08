@@ -31,14 +31,18 @@ export type ProjectImage = {
   order?: number;
   caption?: string;
   illustrative?: boolean;
+  width?: number;
+  height?: number;
 };
 
 export type Project = {
   id?: string | number;
   slug: string;
   title: string;
-  category: string;
-  categorySlug: string;
+  serviceTitle: string;
+  // Compatibility aliases derived from the selected service.
+  category?: string;
+  categorySlug?: string;
   serviceSlug: string;
   location?: string;
   summary: string;
@@ -65,6 +69,8 @@ export type NormalizedProject = Omit<
   Project,
   "images" | "beforeImages" | "duringImages" | "afterImages" | "galleryLayout"
 > & {
+  category: string;
+  categorySlug: string;
   images: ProjectImage[];
   beforeImages: ProjectImage[];
   duringImages: ProjectImage[];

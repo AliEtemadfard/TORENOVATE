@@ -6,6 +6,8 @@ from pathlib import Path
 
 from PIL import Image, ImageOps, UnidentifiedImageError
 from starlette.datastructures import Headers, UploadFile
+from starlette.requests import Request
+from starlette.responses import Response
 from starlette_admin.storage import LocalStorage
 from starlette_admin.storage.base import FileInfo
 
@@ -14,6 +16,14 @@ MAX_IMAGE_PIXELS = 40_000_000
 MAX_IMAGE_DIMENSION = 2_560
 ALLOWED_IMAGE_FORMATS = {"JPEG", "PNG", "WEBP"}
 ALLOWED_MEDIA_FOLDERS = {"projects", "services"}
+# Do not depend on OS MIME registrations; WebP is missing on some Windows hosts.
+IMAGE_MEDIA_TYPES = {
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".png": "image/png",
+    ".webp": "image/webp",
+    ".gif": "image/gif",
+}
 
 
 class ImageValidationError(ValueError):
@@ -57,6 +67,13 @@ async def optimize_image_upload(upload: UploadFile) -> tuple[bytes, int, int]:
 
 class OptimizedImageStorage(LocalStorage):
     """Convert accepted uploads to uniquely named, metadata-free WebP files."""
+
+    async def serve(self, request: Request, key: str) -> Response:
+        response = await super().serve(request, key)
+        content_type = IMAGE_MEDIA_TYPES.get(Path(key).suffix.lower())
+        if content_type:
+            response.headers["content-type"] = content_type
+        return response
 
     async def save(self, upload: UploadFile, dest: str) -> FileInfo:
         folder = Path(dest.replace("\\", "/")).parts[0] if dest else ""

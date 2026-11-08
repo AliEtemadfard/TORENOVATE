@@ -41,3 +41,31 @@ def test_cors_allowlist(environment, origins, origin, allowed) -> None:
     assert response.headers.get("access-control-allow-origin") == (origin if allowed else None)
     assert preflight.status_code == (200 if allowed else 400)
     assert "access-control-allow-credentials" not in response.headers
+
+
+def test_cors_allows_quote_post_only_from_configured_origin() -> None:
+    settings = Settings(
+        _env_file=None,
+        environment="test",
+        cors_origins=["https://www.torenovate.example"],
+    )
+    with TestClient(create_app(settings)) as client:
+        allowed = client.options(
+            "/api/v1/quote-requests",
+            headers={
+                "Origin": "https://www.torenovate.example",
+                "Access-Control-Request-Method": "POST",
+                "Access-Control-Request-Headers": "content-type",
+            },
+        )
+        denied = client.options(
+            "/api/v1/quote-requests",
+            headers={
+                "Origin": "https://untrusted.example",
+                "Access-Control-Request-Method": "POST",
+            },
+        )
+
+    assert allowed.status_code == 200
+    assert allowed.headers["access-control-allow-origin"] == "https://www.torenovate.example"
+    assert denied.status_code == 400

@@ -1,10 +1,16 @@
 # TORENOVATE
 
+Current source baseline: **2026-11-08**. Future work and maintenance are summarized
+in [the Persian maintenance README](docs/README_MAINTENANCE_FA.md).
+Publishing source to `main` does not deploy the site or transfer its database,
+uploaded media, or local environment settings.
+
 TORENOVATE is a custom website and owner-managed content system for a Canadian
 general contracting and renovation company. The repository contains the public
 Next.js website, FastAPI/PostgreSQL content API, authenticated administration,
 and optimized project-media workflow. Fixture project records and images remain
-illustrative; the quote form does not yet send or save information.
+illustrative. The Version 1 quote form validates and privately stores inquiries
+for owner review; it does not send email or provide CRM functionality.
 
 ## Repository structure
 
@@ -93,9 +99,34 @@ validated, resized, stripped of EXIF metadata, and stored as WebP under `MEDIA_D
 Use a persistent, backed-up media directory outside ephemeral deployment storage.
 
 See `docs/STAGE_4_IMPLEMENTATION.md` for the schema, public API, media limits,
-five-category migration behavior, and remaining production work.
+canonical-service migration behavior, and remaining production work.
+
+Projects have a single taxonomy: select **Service** when creating or editing a
+project. There is no separate Category field or administration view. Migration
+`20261108_06_service_only` removes the redundant category relationship and table
+while preserving project service assignments, content, and media. Run
+`python -m alembic upgrade head` before restarting the backend after this update.
+The public API's `category` and `categorySlug` fields remain compatibility aliases
+of the selected service's title and slug. Portfolio links use `?service=...`;
+existing `?category=...` links still filter by service.
+
+Migration `20261107_05_canonical_services` safely publishes the five approved
+service records, fills only blank service copy, preserves existing non-empty CMS
+copy, and adds editable grouped scope sections for General Contracting. The
+frontend also supplies the same canonical service defaults when a CMS response is
+temporarily empty, so navigation, detail routes, the footer, and quote selector do
+not collapse.
+
+Quote inquiries appear in the authenticated **Quote Request** administration
+view. Only their review status is editable. The public API exposes a validated
+`POST /api/v1/quote-requests` route and no public inquiry read route.
 
 ### Frontend
+
+Approved brand derivatives live under `frontend/public/brand/`: the full logo is
+used on the homepage and footer, the compact logo in navigation, and the isolated
+roof mark as the favicon. Preserve the source artwork outside the repository and
+replace only these optimized derivatives when the client supplies an updated logo.
 
 In a second PowerShell terminal:
 
@@ -133,6 +164,8 @@ npm run check:routes
 ```
 
 See [docs/architecture.md](docs/architecture.md) for boundaries and decisions.
+See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) for the provider-independent deployment,
+backup, migration, and verification runbook.
 See [docs/foundation-review.md](docs/foundation-review.md) for this review's
 findings, completed fixes, and decisions needed before production functionality.
 

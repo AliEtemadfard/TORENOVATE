@@ -27,11 +27,11 @@ export default async function ServiceDetailPage({ params }: { params: Promise<{ 
       <Breadcrumbs items={[{ label: "Home", href: "/" }, { label: "Services", href: "/services" }, { label: service.title }]} />
       <PageHero eyebrow={service.primary ? "Primary service" : "Residential renovation service"} title={service.title}>
         <p className="lead">{service.shortDescription}</p>
-        <div className="button-row"><Link className="button" href={quoteHref({ service: service.slug })}>Request a Quote</Link><Link className="button button--secondary" href={`/projects?category=${encodeURIComponent(service.slug)}`}>Related Projects</Link></div>
+        <div className="button-row"><Link className="button" href={quoteHref({ service: service.slug })}>Request a Quote</Link><Link className="button button--secondary" href={`/projects?service=${encodeURIComponent(service.slug)}`}>Related Projects</Link></div>
       </PageHero>
       <Section>
         <div className="service-overview">
-          <div><p className="eyebrow">Service overview</p><h2>A coordinated scope from planning through handover.</h2><p className="lead">{service.description}</p><p className="temporary-note">(Client confirmation required)</p></div>
+          <div><p className="eyebrow">Service overview</p><h2>A coordinated scope from planning through handover.</h2><p className="lead">{service.description}</p></div>
           <div>{service.image ? <><div className="service-visual"><Image src={service.image} alt={service.imageAlt ?? `Illustrative ${service.title} image`} fill sizes="(max-width: 760px) 100vw, 50vw" /></div><p className="illustrative-caption">Illustrative image — approved TORENOVATE photography required.</p></> : <PlaceholderImage label={service.title} tall />}</div>
         </div>
       </Section>
@@ -44,7 +44,7 @@ export default async function ServiceDetailPage({ params }: { params: Promise<{ 
       <Section title="What clients can expect" tone="muted"><ol className="expectation-list">{expectations.map((item, index) => <li key={item}><span>{String(index + 1).padStart(2, "0")}</span><p>{item}</p></li>)}</ol></Section>
       <Section title="Related project examples">
         {relatedProjects.length ? <div className="card-grid">{relatedProjects.map((project) => <ProjectCard key={project.slug} project={project} />)}</div> : <div className="context-note"><p>Approved project examples for this service will be added here.</p><p className="temporary-note">Client-approved project content required</p></div>}
-        <p className="section-link"><Link className="text-link" href={`/projects?category=${encodeURIComponent(service.slug)}`}>Browse projects for this service <span aria-hidden="true">→</span></Link></p>
+        <p className="section-link"><Link className="text-link" href={`/projects?service=${encodeURIComponent(service.slug)}`}>Browse projects for this service <span aria-hidden="true">→</span></Link></p>
       </Section>
       <Section title="Understand the renovation process" tone="muted"><p>See the six-stage path from site visit and consultation through warranty and support.</p><Link className="text-link" href="/process">Learn about our process <span aria-hidden="true">→</span></Link></Section>
       <CTASection title="Discuss your project" description={`Request a quote for ${service.title.toLowerCase()}.`} href={quoteHref({ service: service.slug })} />

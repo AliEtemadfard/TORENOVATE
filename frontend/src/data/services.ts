@@ -20,7 +20,7 @@ export const services: Service[] = [
   },
   {
     slug: "basement-renovation",
-    title: "Basement Renovations",
+    title: "Basement Renovation",
     shortDescription: "Coordinated lower-level renovations designed around practical residential use.",
     description: "Basement projects can bring together layout planning, building systems, insulation, finishes, and multiple trades within one coordinated renovation scope.",
     includes: ["Existing-condition review", "Framing and insulation", "Drywall and finishing", "Flooring", "Bathroom coordination where included", "Trim and painting"],
@@ -31,7 +31,7 @@ export const services: Service[] = [
   },
   {
     slug: "kitchen-renovation",
-    title: "Kitchen Renovations",
+    title: "Kitchen Renovation",
     shortDescription: "Organized kitchen renovations connecting layout, cabinetry, surfaces, and trades.",
     description: "Kitchen renovations require careful coordination across cabinetry, electrical and plumbing work, surfaces, flooring, lighting, appliances, and finish details.",
     includes: ["Layout and scope planning", "Demolition coordination", "Cabinetry coordination", "Electrical and plumbing coordination", "Tile, flooring, and surfaces", "Finish carpentry"],
@@ -42,7 +42,7 @@ export const services: Service[] = [
   },
   {
     slug: "bathroom-renovation",
-    title: "Bathroom Renovations",
+    title: "Bathroom Renovation",
     shortDescription: "Bathroom renovation planning from layout and waterproofing to final fixtures.",
     description: "Bathroom projects combine demolition, plumbing and electrical coordination, waterproofing, tile, fixtures, cabinetry, and finishing work in a compact technical space.",
     includes: ["Layout review", "Demolition coordination", "Plumbing and electrical coordination", "Waterproofing and tile", "Vanities and fixtures", "Painting and finishing"],
@@ -53,7 +53,7 @@ export const services: Service[] = [
   },
   {
     slug: "exterior-decks",
-    title: "Decks & Exterior",
+    title: "Decks & Exterior Renovation",
     shortDescription: "Residential deck and exterior construction planned for durable everyday use.",
     description: "Deck and exterior scopes are organized around existing conditions, the intended use, material selections, site access, and coordinated construction details.",
     includes: ["Site and scope review", "Deck framing", "Decking and stairs", "Railings", "Exterior carpentry", "Related finish coordination"],

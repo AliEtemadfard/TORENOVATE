@@ -1,4 +1,5 @@
 """Run: python scripts/make_admin_password.py (password is requested silently)."""
+
 from getpass import getpass
 
 from app.admin.security import make_password_hash

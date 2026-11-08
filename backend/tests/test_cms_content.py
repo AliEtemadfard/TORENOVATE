@@ -2,6 +2,7 @@
 
 from pathlib import Path
 
+import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
@@ -11,10 +12,18 @@ from sqlalchemy.pool import StaticPool
 from app.api.v1.endpoints.content import router, session_dep
 from app.core.config import Settings, get_settings
 from app.db.base import Base
-from app.models.cms import Category, PageContent, Project, ProjectImage, Service
+from app.models.cms import PageContent, Project, ProjectImage, Service
 
 
-def test_draft_hidden_published_and_photos(tmp_path: Path) -> None:
+@pytest.mark.parametrize(
+    ("extension", "content_type"),
+    [("png", "image/png"), ("webp", "image/webp"), ("jpg", "image/jpeg")],
+)
+def test_draft_hidden_published_and_photos(
+    tmp_path: Path, monkeypatch, extension: str, content_type: str
+) -> None:
+    # The host's MIME database must not control whether CMS images are served.
+    monkeypatch.setattr("mimetypes.guess_type", lambda *args, **kwargs: (None, None))
     engine = create_engine(
         "sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool
     )
@@ -33,12 +42,10 @@ def test_draft_hidden_published_and_photos(tmp_path: Path) -> None:
     client = TestClient(app)
     with Session(engine) as db:
         service = Service(slug="kitchen-renovation", title="Kitchen", published=True)
-        category = Category(slug="kitchen-renovation", title="Kitchen")
         project = Project(
             slug="first-kitchen",
             title="A real renovation",
             service=service,
-            category=category,
             status="draft",
             featured=True,
             gallery_layout="final-only",
@@ -56,27 +63,31 @@ def test_draft_hidden_published_and_photos(tmp_path: Path) -> None:
                 sort_order=20,
                 alt_text="Completed kitchen",
                 caption="Approved caption",
-                file={"key": "projects/kitchen.png"},
+                file={"key": f"projects/kitchen.{extension}"},
             )
         )
         db.commit()
-    image_path = tmp_path / "projects" / "kitchen.png"
+    image_path = tmp_path / "projects" / f"kitchen.{extension}"
     image_path.parent.mkdir(parents=True, exist_ok=True)
     image_path.write_bytes(b"demo")
     payload = client.get("/api/v1/projects").json()
     assert len(payload) == 1
-    assert payload[0]["afterImages"][0]["url"].endswith("/api/v1/media/projects/kitchen.png")
+    image_url = f"/api/v1/media/projects/kitchen.{extension}"
+    assert payload[0]["afterImages"][0]["url"].endswith(image_url)
     assert payload[0]["images"][0]["stage"] == "final"
     assert payload[0]["images"][0]["caption"] == "Approved caption"
     assert payload[0]["galleryLayout"] == "final-only"
     assert client.get("/api/v1/projects/first-kitchen").status_code == 200
-    assert client.get("/api/v1/media/projects/kitchen.png").status_code == 200
+    photo = client.get(image_url)
+    assert photo.status_code == 200
+    assert photo.headers["content-type"] == content_type
+    assert photo.content == image_path.read_bytes()
     with Session(engine) as db:
         db.query(Project).one().status = "hidden"
         db.commit()
     assert client.get("/api/v1/projects").json() == []
     assert client.get("/api/v1/projects/first-kitchen").status_code == 404
-    assert client.get("/api/v1/media/projects/kitchen.png").status_code == 404
+    assert client.get(image_url).status_code == 404
     assert client.get("/api/v1/media/../secret.txt").status_code != 200
     engine.dispose()
 

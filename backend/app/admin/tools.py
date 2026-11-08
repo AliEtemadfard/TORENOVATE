@@ -44,11 +44,12 @@ def _redirect_to_login() -> RedirectResponse:
 def _page(title: str, body: str) -> HTMLResponse:
     return HTMLResponse(
         f"""<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="robots" content="noindex,nofollow">
 <title>{escape(title)} - TORENOVATE CMS</title>
 <style>
 body{{font-family:Arial,sans-serif;margin:0;background:#f5f5f1;color:#172321}}main{{width:min(1100px,calc(100% - 2rem));margin:2rem auto}}a{{color:#274f44}}.bar{{display:flex;justify-content:space-between;gap:1rem;align-items:center}}.panel{{background:white;border:1px solid #d6d7d0;padding:1.25rem;margin:1rem 0}}.grid{{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:1rem}}label{{display:grid;gap:.35rem;margin:.7rem 0;font-weight:700}}input,select,textarea,button{{font:inherit;padding:.65rem}}input,select,textarea{{width:100%;box-sizing:border-box}}button,.button{{display:inline-block;border:0;background:#274f44;color:white;padding:.7rem 1rem;text-decoration:none;cursor:pointer}}.danger{{background:#8a3028}}img{{width:100%;height:220px;object-fit:contain;background:#edf0eb}}.note{{border-left:4px solid #ad6434;padding:.8rem;background:#edf0eb}}.meta{{color:#67716d;font-size:.9rem}}@media(max-width:600px){{.bar{{display:block}}}}
-</style></head><body><main>{body}</main></body></html>"""
+</style></head><body><main>{body}</main></body></html>""",
+        headers={"X-Robots-Tag": "noindex, nofollow"},
     )
 
 
@@ -59,7 +60,6 @@ def _get_project(db: Session, project_id: int) -> Project | None:
         .options(
             selectinload(Project.images),
             selectinload(Project.service),
-            selectinload(Project.category),
             selectinload(Project.related_services),
             selectinload(Project.related_projects),
         )
@@ -69,7 +69,10 @@ def _get_project(db: Session, project_id: int) -> Project | None:
 async def _image_url(storage: OptimizedImageStorage, request: Request, image: ProjectImage) -> str:
     if not isinstance(image.file, dict) or not isinstance(image.file.get("key"), str):
         return ""
-    return await storage.url(request, image.file["key"])
+    # Admin tools are mounted on the root app while LocalStorage expects a
+    # request scoped to the mounted admin sub-app. Resolve the authenticated
+    # file route explicitly so previews with images work in both contexts.
+    return str(request.url_for("admin:file", storage=storage.name, path=image.file["key"]))
 
 
 def mount_admin_tools(app: FastAPI, settings: Settings, storage: OptimizedImageStorage) -> None:

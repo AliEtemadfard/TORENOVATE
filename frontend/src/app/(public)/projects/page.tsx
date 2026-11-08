@@ -25,7 +25,7 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Pro
       </PageHero>
       <Section title="Explore the portfolio" tone="muted">
         <p className="section-intro">Each preview demonstrates how a real project can be presented with the photography that is genuinely available - without empty gallery stages.</p>
-        <ProjectBrowser projects={projects} services={services} category={getQueryValue(params.category)} />
+        <ProjectBrowser projects={projects} services={services} serviceSlug={getQueryValue(params.service !== undefined ? params.service : params.category)} />
       </Section>
       <CTASection title="Planning something similar?" description="Request a quote to start discussing your renovation." />
     </>

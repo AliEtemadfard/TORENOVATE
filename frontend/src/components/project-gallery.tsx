@@ -98,7 +98,6 @@ export function ProjectGallery({ project }: { project: NormalizedProject }) {
     return (
       <div className="gallery-empty">
         <p>Approved project photography will be added here.</p>
-        <p className="temporary-note">(Client confirmation required)</p>
       </div>
     );
   }
@@ -123,7 +122,7 @@ export function ProjectGallery({ project }: { project: NormalizedProject }) {
                 <figure className="gallery-item" key={image.id ?? `${section.stage}-${image.label}`}>
                   {image.url ? (
                     <button className="gallery-item__open" type="button" onClick={() => open(image)} aria-label={`Enlarge ${image.alt ?? image.label}`}>
-                      <img src={image.url} alt={image.alt ?? image.label} loading="lazy" decoding="async" />
+                      <img src={image.url} alt={image.alt ?? image.label} width={image.width} height={image.height} loading="lazy" decoding="async" />
                       <span aria-hidden="true">View larger</span>
                     </button>
                   ) : (
@@ -145,7 +144,7 @@ export function ProjectGallery({ project }: { project: NormalizedProject }) {
               <button ref={closeButtonRef} type="button" onClick={close} aria-label="Close enlarged image">Close</button>
             </div>
             <div className="lightbox__image-wrap">
-              <img src={activeImage.url} alt={activeImage.alt ?? activeImage.label} />
+              <img src={activeImage.url} alt={activeImage.alt ?? activeImage.label} width={activeImage.width} height={activeImage.height} />
             </div>
             <div className="lightbox__footer">
               <p aria-live="polite">Image {activeIndex + 1} of {viewableImages.length}</p>

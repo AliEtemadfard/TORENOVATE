@@ -126,7 +126,7 @@ export function projectMetadata(project: NormalizedProject): Metadata {
     path: `/projects/${encodeURIComponent(project.slug)}`,
     fallbackTitle,
     fallbackDescription: project.summary || project.description ||
-      `View this ${project.category} renovation project by ${SITE_NAME}.`,
+      `View this ${project.serviceTitle} renovation project by ${SITE_NAME}.`,
     seoTitle: project.seoTitle,
     seoDescription: project.seoDescription,
     imageUrl: image?.url,

@@ -1,14 +1,17 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useRef, useState } from "react";
 
 const links = [
-  ["About", "/about"],
-  ["Our Process", "/process"],
-  ["Projects", "/projects"],
+  ["Home", "/"],
   ["Services", "/services"],
+  ["Projects", "/projects"],
+  ["Our Process", "/process"],
+  ["About", "/about"],
+  ["Contact", "/contact"],
 ] as const;
 
 export function SiteHeader() {
@@ -34,7 +37,9 @@ function Navigation({ pathname }: { pathname: string }) {
       }}
     >
       <div className="site-header__inner container">
-        <Link className="wordmark" href="/" onClick={() => setOpen(false)}>TORENOVATE</Link>
+        <Link className="brand-link brand-link--header" href="/" onClick={() => setOpen(false)} aria-label="TORENOVATE home">
+          <Image src="/brand/torenovate-logo-compact.png" alt="TORENOVATE" width={2171} height={724} priority />
+        </Link>
         <button ref={menuButton} className="menu-button" type="button" aria-expanded={open} aria-controls="main-navigation" onClick={() => setOpen(!open)}>
           {open ? "Close menu" : "Menu"}
         </button>

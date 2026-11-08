@@ -12,4 +12,3 @@ def get_engine() -> Engine:
         raise RuntimeError("DATABASE_URL must be set before using the database")
 
     return create_engine(database_url, pool_pre_ping=True)
-

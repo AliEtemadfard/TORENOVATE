@@ -1,2 +1,1 @@
 """TORENOVATE backend application."""
-

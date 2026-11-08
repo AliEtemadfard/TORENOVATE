@@ -1,22 +1,33 @@
+import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import Link from "next/link";
 
 import { QuoteForm } from "@/components/quote-form";
 import { PageHero, Section } from "@/components/ui";
-import { getProject, getService, getServices } from "@/lib/content";
+import { getPageContent, getProject, getService, getServices } from "@/lib/content";
 import { getQueryValue } from "@/lib/navigation";
 import type { SearchParams } from "@/types/content";
 
+export async function generateMetadata({ searchParams }: { searchParams: Promise<SearchParams> }): Promise<Metadata> {
+  const content = await getPageContent("contact");
+  const query = await searchParams;
+  return pageMetadata("/contact", "Request a Renovation Quote",
+    "Contact TORENOVATE to discuss your renovation plans and request a quote.",
+    content, Object.keys(query).length > 0);
+}
+
 export default async function ContactPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const params = await searchParams;
-  const project = getProject(getQueryValue(params.project) ?? "");
+  const project = await getProject(getQueryValue(params.project) ?? "");
   // A selected project determines its own service if both query values exist.
-  const service = getService(project?.serviceSlug ?? getQueryValue(params.service) ?? "");
+  const service = await getService(project?.serviceSlug ?? getQueryValue(params.service) ?? "");
 
+  const content = await getPageContent("contact");
   return (
     <>
-      <PageHero title="Request a quote">
-        <p className="lead">Share a few details about your renovation.</p>
-        <p>This preview form does not send or save information.</p>
+      <PageHero title={content?.headline || "Request a quote"}>
+        <p className="lead">{content?.intro || "Share a few details about your renovation."}</p>
+        <p>Submit the project details below and the TORENOVATE team will follow up.</p>
       </PageHero>
       <Section title="Start the conversation">
         <div className="contact-layout">
@@ -26,13 +37,13 @@ export default async function ContactPage({ searchParams }: { searchParams: Prom
             {project && <p className="context-note">Inspired by: <Link href={`/projects/${project.slug}`}>{project.title}</Link></p>}
             {service && <p className="context-note">Selected service: <strong>{service.title}</strong></p>}
             <p><Link href="/services">Explore services</Link> · <Link href="/process">See our process</Link></p>
-            <p>Verified business contact details will be added before launch.</p>
+            <p style={{ whiteSpace: "pre-line" }}>{content?.body || "Verified business contact details will be added before launch."}</p>
           </div>
           <div>
             <h3>Quote request form</h3>
             <QuoteForm
               key={`${service?.slug ?? ""}:${project?.slug ?? ""}`}
-              services={getServices().map(({ slug, title }) => ({ slug, title }))}
+              services={(await getServices()).map(({ slug, title }) => ({ slug, title }))}
               selectedService={service?.slug}
               selectedProject={project?.slug}
             />

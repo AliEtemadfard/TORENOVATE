@@ -13,6 +13,12 @@ class Settings(BaseSettings):
     api_v1_prefix: Literal["/api/v1"] = "/api/v1"
     database_url: str | None = None
     cors_origins: list[str] = []
+    admin_username: str | None = None
+    admin_password_hash: str | None = None
+    admin_secret_key: str | None = None
+    media_dir: str = str(BACKEND_DIR / "uploads")
+    quote_rate_limit: int = 5
+    quote_rate_window_seconds: int = 600
 
     model_config = SettingsConfigDict(
         env_file=BACKEND_DIR / ".env",

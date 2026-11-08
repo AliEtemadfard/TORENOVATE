@@ -1,5 +1,11 @@
 # TORENOVATE Project Documentation
 
+> Archived Phase 1 documentation. The scope and setup below describe the earlier
+> preview, including its former non-persistent quote form. For the current
+> CMS-backed baseline use the [root README](../README.md),
+> [maintenance guide](README_MAINTENANCE_FA.md), and [architecture](architecture.md).
+> `TORENOVATE_LOCAL_PREVIEW_GUIDE.docx` is also an earlier preview guide.
+
 ## Project overview
 
 TORENOVATE is a public website prototype and backend foundation for a Canadian

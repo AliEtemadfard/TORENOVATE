@@ -1,7 +1,11 @@
+/* eslint-disable @next/next/no-img-element */
 import Link from "next/link";
 import type { ReactNode } from "react";
 
-import type { Project, Service } from "@/types/content";
+import { projectProcess } from "@/lib/process";
+import type { ProcessStep } from "@/lib/process";
+import { selectProjectCover } from "@/lib/projects";
+import type { NormalizedProject, Service } from "@/types/content";
 
 export function Breadcrumbs({ items }: { items: { label: string; href?: string }[] }) {
   return (
@@ -30,13 +34,34 @@ export function PlaceholderImage({ label, tall = false }: { label: string; tall?
 }
 
 export function ServiceCard({ service }: { service: Service }) {
-  return <article className="card"><p className="eyebrow">Service</p><h3><Link href={`/services/${service.slug}`}>{service.title} <span aria-hidden="true">→</span></Link></h3><p>{service.shortDescription}</p></article>;
+  return <article className={service.primary ? "card service-card service-card--primary" : "card service-card"}><p className="eyebrow">{service.primary ? "Primary service" : "Service"}</p><h3><Link href={`/services/${service.slug}`}>{service.title} <span aria-hidden="true">→</span></Link></h3><p>{service.shortDescription}</p></article>;
 }
 
-export function ProjectCard({ project }: { project: Project }) {
-  return <article className="card project-card"><PlaceholderImage label={project.category} /><p className="eyebrow">{project.category}</p><h3><Link href={`/projects/${project.slug}`}>{project.title} <span aria-hidden="true">→</span></Link></h3><p className="project-location">{project.location}</p><p>{project.summary}</p></article>;
+export function ProjectCard({
+  project,
+}: {
+  project: NormalizedProject;
+}) {
+  const cover = selectProjectCover(project);
+  const illustrative = project.images.some((image) => image.illustrative);
+
+  return (
+    <article className="card project-card">
+      <Link className="project-card__image" href={`/projects/${project.slug}`} aria-label={`View ${project.title}`}>
+        {cover?.url ? (
+          <img src={cover.url} alt={cover.alt ?? cover.label} width={cover.width} height={cover.height} loading="lazy" decoding="async" />
+        ) : (
+          <PlaceholderImage label={`${project.title} cover image`} />
+        )}
+      </Link>
+      <p className="eyebrow">{illustrative ? "Illustrative example" : "Project"} · {project.serviceTitle}</p>
+      <h3><Link href={`/projects/${project.slug}`}>{project.title} <span aria-hidden="true">→</span></Link></h3>
+      {project.location && <p className="project-location">{project.location}</p>}
+      <p>{project.summary}</p>
+    </article>
+  );
 }
 
-export function ProcessSteps() {
-  return <ol className="process-steps">{["Consultation", "Estimate", "Contract", "Construction", "Handover"].map((step, index) => <li key={step}><span>{index + 1}</span><strong>{step}</strong></li>)}</ol>;
+export function ProcessSteps({ showDescriptions = false, steps = projectProcess }: { showDescriptions?: boolean; steps?: ProcessStep[] }) {
+  return <ol className={showDescriptions ? "process-steps process-steps--detailed" : "process-steps"}>{steps.map((step, index) => <li key={step.title}><span>{index + 1}</span><strong>{step.title}</strong>{showDescriptions && <p>{step.summary}</p>}</li>)}</ol>;
 }

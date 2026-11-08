@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "torenovate-backend"
-version = "0.1.0"
-description = "FastAPI backend foundation for TORENOVATE"
+version = "0.2.0"
+description = "FastAPI backend and company-managed CMS for TORENOVATE"
 requires-python = ">=3.12,<3.14"
 dependencies = [
     "alembic>=1.16,<2",
@@ -15,14 +15,14 @@ dependencies = [
     "pydantic-settings>=2.10,<3",
     "sqlalchemy>=2.0.50,<3",
     "uvicorn[standard]>=0.35,<1",
+    "starlette-admin>=1.0.2,<2",
+    "pillow>=11,<13",
+    "itsdangerous>=2.2,<3",
+    "python-multipart>=0.0.20,<1",
 ]
 
 [project.optional-dependencies]
-dev = [
-    "httpx2>=2,<3",
-    "pytest>=8.4,<10",
-    "ruff>=0.12,<1",
-]
+dev = ["httpx>=0.28,<1", "httpx2>=2,<3", "pytest>=8.4,<10", "ruff>=0.12,<1"]
 
 [tool.setuptools.packages.find]
 include = ["app*"]
@@ -36,7 +36,7 @@ line-length = 100
 
 [tool.ruff.lint]
 select = ["B", "E", "F", "I", "UP"]
+ignore = ["B008"]
 
 [tool.ruff.lint.isort]
 known-third-party = ["alembic"]
-

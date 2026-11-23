@@ -29,6 +29,30 @@ export type ManagedPage = {
   seoTitle?: string;
   seoDescription?: string;
   structuredData?: {
+    about?: {
+      heroLabel?: string;
+      storyLabel?: string;
+      credibilityTitle?: string;
+      credibilityText?: string;
+      reviewsTitle?: string;
+      projectsTitle?: string;
+      projectsEmptyTitle?: string;
+      projectsEmptyText?: string;
+      projectsLinkText?: string;
+      ctaTitle?: string;
+      ctaText?: string;
+      ctaLabel?: string;
+    };
+    mission?: { title?: string; text?: string };
+    workingApproach?: { label?: string; title?: string; items?: { title: string; text: string }[] };
+    hero?: { imageUrl?: string | null; alt?: string; illustrative?: boolean };
+    introduction?: {
+      label?: string;
+      heading?: string;
+      description?: string;
+      link_text?: string;
+      link_url?: string;
+    };
     nameRoots?: { title?: string; text?: string };
     positioning?: { title?: string; text?: string };
     credibility?: ManagedCredibility[];

@@ -41,6 +41,119 @@ def upload(filename: str, content: bytes, content_type: str) -> UploadFile:
     )
 
 
+@pytest.mark.parametrize("format_name", ["JPEG", "PNG", "WEBP"])
+def test_admin_service_image_upload_replace_preserve_and_clear(
+    tmp_path: Path, monkeypatch, format_name: str
+) -> None:
+    """Use real login/edit forms and the public media endpoint, not only storage calls."""
+    engine = create_engine(
+        "sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool
+    )
+    Base.metadata.create_all(engine)
+    monkeypatch.setattr("app.admin.setup.get_engine", lambda: engine)
+    settings = Settings(
+        _env_file=None,
+        environment="test",
+        database_url="sqlite://",
+        admin_username="owner",
+        admin_password_hash=make_password_hash("service-image-test"),
+        admin_secret_key="service-image-isolated-test-session-secret-key",
+        media_dir=str(tmp_path),
+    )
+
+    def db_dep():
+        with Session(engine) as db:
+            yield db
+
+    with Session(engine) as db:
+        service = Service(slug="kitchen-renovation", title="Kitchen Renovation", published=True)
+        db.add(service)
+        db.commit()
+        service_id = service.id
+    app = FastAPI()
+    app.include_router(content_router, prefix="/api/v1")
+    app.dependency_overrides[session_dep] = db_dep
+    app.dependency_overrides[get_settings] = lambda: settings
+    configure_admin(app, settings)
+    with TestClient(app) as client:
+        client.get("/admin/login")
+        assert (
+            client.post(
+                "/admin/login",
+                data={
+                    "username": "owner",
+                    "password": "service-image-test",
+                    "csrftoken": client.cookies["starlette_admin_csrftoken"],
+                },
+                follow_redirects=False,
+            ).status_code
+            == 303
+        )
+        edit_url = f"/admin/service/edit?pk={service_id}"
+        assert client.get(edit_url).status_code == 200
+        form = {
+            "csrftoken": client.cookies["starlette_admin_csrftoken"],
+            "slug": "kitchen-renovation",
+            "title": "Edited Kitchen Renovation",
+            "short_description": "Updated service summary",
+            "description": "Updated service copy",
+            "includes_text": "Planning\nFinishing",
+            "capabilities_text": "Cabinetry coordination",
+            "expectations_text": "A defined scope",
+            "scope_groups": "[]",
+            "cover_image_alt": "Kitchen service image",
+            "seo_title": "",
+            "seo_description": "",
+            "published": "on",
+        }
+        response = client.post(
+            edit_url,
+            data=form,
+            files={
+                "cover_image": (
+                    "service-image." + format_name.lower(),
+                    image_bytes(format_name),
+                    "image/" + format_name.lower(),
+                )
+            },
+            follow_redirects=False,
+        )
+        assert response.status_code == 303, response.text
+        service = client.get("/api/v1/services").json()[0]
+        assert service["title"] == form["title"]
+        assert service["imageAlt"] == form["cover_image_alt"]
+        first_url = service["image"]
+        image = client.get(first_url)
+        assert image.status_code == 200 and image.headers["content-type"] == "image/webp"
+        with Image.open(io.BytesIO(image.content)) as decoded:
+            assert decoded.size == (80, 60)
+        with Session(engine) as db:
+            stored = db.get(Service, service_id)
+            assert stored.cover_image["thumbnail"]
+            thumbnail_key = stored.cover_image["thumbnail"]["key"]
+        assert client.get(f"/admin/_files/torenovate-media/{thumbnail_key}").status_code == 200
+        assert client.get(edit_url).status_code == 200
+        # Saving text without another upload must preserve the selected image.
+        assert client.post(edit_url, data=form, follow_redirects=False).status_code == 303
+        assert client.get("/api/v1/services").json()[0]["image"] == first_url
+        replaced = client.post(
+            edit_url,
+            data=form,
+            files={"cover_image": ("replacement.png", image_bytes("PNG", (140, 90)), "image/png")},
+            follow_redirects=False,
+        )
+        assert replaced.status_code == 303, replaced.text
+        replacement_url = client.get("/api/v1/services").json()[0]["image"]
+        assert replacement_url != first_url
+        assert client.get(replacement_url).status_code == 200
+        form["_cover_image-delete"] = "on"
+        assert client.post(edit_url, data=form, follow_redirects=False).status_code == 303
+        assert client.get("/api/v1/services").json()[0]["image"] is None
+        assert client.get(replacement_url).status_code == 404
+        assert client.get(edit_url).status_code == 200
+    engine.dispose()
+
+
 def test_image_optimization_uses_contents_and_strips_metadata(monkeypatch) -> None:
     content = image_bytes("JPEG", (3000, 1800))
     optimized, width, height = __import__("asyncio").run(
@@ -399,9 +512,11 @@ def test_isolated_admin_login_and_three_gallery_publication_lifecycle(
                 service = Service(slug=slug, title=title, published=True)
                 db.add(service)
                 services[slug] = service
-            db.add_all([
-                Service(slug="interior-renovation", title="Legacy Interior", published=False),
-            ])
+            db.add_all(
+                [
+                    Service(slug="interior-renovation", title="Legacy Interior", published=False),
+                ]
+            )
             db.flush()
             layouts = [
                 ("stage5-bda-test", "before-during-after", ["before", "during", "after"]),

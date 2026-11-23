@@ -5,6 +5,7 @@ from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.responses import RedirectResponse
+from starlette.exceptions import HTTPException
 from starlette.middleware.sessions import SessionMiddleware
 from starlette.requests import Request
 from starlette_admin import (
@@ -17,8 +18,11 @@ from starlette_admin import (
 )
 from starlette_admin.actions import row_action
 from starlette_admin.contrib.sqla import Admin, ModelView
+from starlette_admin.exceptions import FormValidationError
 from starlette_admin.types import RequestAction
 
+from app.admin.about import AboutPageView
+from app.admin.homepage import TEMPLATES_DIR, HomepageView
 from app.admin.security import OwnerAuth
 from app.admin.tools import mount_admin_tools
 from app.core.config import Settings
@@ -180,7 +184,8 @@ class PageContentView(ModelView):
             help_text=(
                 "Use structured keys such as process, contact, credibility, reviews, awards, "
                 "and warranty. Review, award, and credibility entries require approved=true "
-                "before the public API returns them."
+                "before the public API returns them. Home and About share reviews, review "
+                "profile links, and recognition from Homepage; manage that shared content there."
             ),
         ),
         *seo_override_fields(),
@@ -188,6 +193,32 @@ class PageContentView(ModelView):
     ]
     exclude_fields_from_create = ["id"]
     exclude_fields_from_edit = ["id"]
+
+    def get_list_query(self, request: Request):
+        return super().get_list_query(request).where(PageContent.page_key.not_in(["home", "about"]))
+
+    def get_count_query(self, request: Request):
+        return (
+            super().get_count_query(request).where(PageContent.page_key.not_in(["home", "about"]))
+        )
+
+    async def validate(self, request: Request, data: dict) -> None:
+        await super().validate(request, data)
+        key = str(data.get("page_key", "")).strip().lower()
+        if key in {"home", "about"}:
+            editor = "Homepage" if key == "home" else "About Page Management"
+            raise FormValidationError({"page_key": f"Use {editor} in the menu to edit this page."})
+
+    async def find_by_pk(self, request: Request, pk, **kwargs):
+        page = await super().find_by_pk(request, pk, **kwargs)
+        if page is not None and page.page_key in {"home", "about"}:
+            raise HTTPException(403, "Use the dedicated page editor in the menu.")
+        return page
+
+    async def delete(self, request: Request, pks: list):
+        for pk in pks:
+            await self.find_by_pk(request, pk)
+        return await super().delete(request, pks)
 
 
 class QuoteRequestView(ModelView):
@@ -247,6 +278,7 @@ def configure_admin(app: FastAPI, settings: Settings) -> None:
     mount_admin_tools(app, settings, storage)
     admin = Admin(
         get_engine(),
+        templates_dir=TEMPLATES_DIR,
         title="TORENOVATE Content Manager",
         base_url="/admin",
         auth_provider=OwnerAuth(settings),
@@ -308,6 +340,8 @@ def configure_admin(app: FastAPI, settings: Settings) -> None:
             thumbnail_size=(320, 220),
         ),
     ]
+    admin.add_view(HomepageView(settings, storage))
+    admin.add_view(AboutPageView(settings))
     admin.add_view(ServiceView(Service))
     admin.add_view(ProjectView(Project))
     admin.add_view(ImageView(ProjectImage))

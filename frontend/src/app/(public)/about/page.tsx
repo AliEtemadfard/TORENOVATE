@@ -17,45 +17,52 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function AboutPage() {
-  const [projects, content] = await Promise.all([getProjects(), getPageContent("about")]);
+  const [projects, content, homeContent] = await Promise.all([
+    getProjects(), getPageContent("about"), getPageContent("home"),
+  ]);
   const managed = content?.structuredData;
+  const recognition = homeContent?.structuredData;
+  const copy = managed?.about;
+  const values = managed?.workingApproach?.items?.filter((item) => item.title || item.text) ?? [];
+  const featuredProjects = projects.filter((project) => project.featured).slice(0, 3);
   return (
     <>
-      <PageHero eyebrow="About TORENOVATE" title={content?.headline || "Built around the renovation as a whole."}>
-        <p className="lead">{content?.intro || "A residential general contracting and renovation position designed for connected home projects."}</p>
+      <PageHero eyebrow={copy?.heroLabel ?? "About TORENOVATE"} title={content?.headline || "About TORENOVATE"}>
+        <p className="lead">{content?.intro ?? "Learn about our approach to residential renovation."}</p>
       </PageHero>
-      <Section>
+      {managed?.nameRoots?.text && <Section>
         <div className="about-intro">
-          <div><p className="eyebrow">Our Name, Our Roots</p><h2>{managed?.nameRoots?.title || "Toronto in our name. Renovation in our focus."}</h2></div>
-          <p className="lead">{managed?.nameRoots?.text || "TORENOVATE was created by combining Toronto and Renovate, reflecting our roots in the Greater Toronto Area and our commitment to quality residential renovation and construction."}</p>
+          <div><p className="eyebrow">{copy?.storyLabel ?? "Company background"}</p><h2>{managed.nameRoots.title ?? "Our company"}</h2></div>
+          <p className="lead" style={{ whiteSpace: "pre-line" }}>{managed.nameRoots.text}</p>
         </div>
-      </Section>
-      <Section title="General contracting positioning" tone="muted">
-        <div className="content-measure"><p className="lead">{managed?.positioning?.text || "TORENOVATE is a partner for homeowners planning connected improvement projects, coordinating scope, trades, timing, and the details that bring a renovation together."}</p></div>
-      </Section>
-      <Section>
-        <div className="section-heading-row"><div><p className="eyebrow">Working approach</p><h2>Designed to make the client journey clearer.</h2></div></div>
+      </Section>}
+      {(managed?.positioning?.text || managed?.mission?.text) && <Section title={managed?.positioning?.title ?? "Our approach"} tone="muted">
+        <div className="content-measure">
+          {managed?.positioning?.text && <p className="lead" style={{ whiteSpace: "pre-line" }}>{managed.positioning.text}</p>}
+          {managed?.mission?.text && <><h3>{managed.mission.title ?? "Our mission"}</h3><p style={{ whiteSpace: "pre-line" }}>{managed.mission.text}</p></>}
+        </div>
+      </Section>}
+      {values.length > 0 && <Section>
+        <div className="section-heading-row"><div><p className="eyebrow">{managed?.workingApproach?.label ?? "Working approach"}</p><h2>{managed?.workingApproach?.title ?? "Our values"}</h2></div></div>
         <div className="feature-grid feature-grid--compact">
-          <div><span className="feature-number">01</span><h3>Shared scope</h3><p>Begin with a clear understanding of the renovation being considered.</p></div>
-          <div><span className="feature-number">02</span><h3>Connected delivery</h3><p>View the work as one renovation rather than a collection of tasks.</p></div>
-          <div><span className="feature-number">03</span><h3>Practical communication</h3><p>Keep the intended next step easy to understand.</p></div>
+          {values.map((value, index) => <div key={index}><span className="feature-number">{String(index + 1).padStart(2, "0")}</span><h3>{value.title}</h3><p style={{ whiteSpace: "pre-line" }}>{value.text}</p></div>)}
         </div>
-      </Section>
-      <Section title="Professional background & credibility" tone="muted">
-        <p className="section-intro">A restrained preview of credibility information identified by the client. Documentation and exact wording are required before publication.</p>
-        <TrustSignals signals={managed?.credibility} />
-      </Section>
-      <Section title="Reviews & recognition"><ReviewsRecognition reviews={managed?.reviews} awards={managed?.awards} profiles={managed?.profiles} /></Section>
-      <Section tone="muted"><WarrantySupport warranty={managed?.warranty} /></Section>
-      <Section title="Selected project examples" tone="muted">
-        {projects.some((project) => project.featured) ? (
-          <div className="card-grid">{projects.filter((project) => project.featured).slice(0, 3).map((project) => <ProjectCard key={project.slug} project={project} />)}</div>
+      </Section>}
+      {(copy?.credibilityText || managed?.credibility?.length) ? <Section title={copy?.credibilityTitle ?? "Professional background & credibility"} tone="muted">
+        {copy?.credibilityText && <p className="section-intro" style={{ whiteSpace: "pre-line" }}>{copy.credibilityText}</p>}
+        {!!managed?.credibility?.length && <TrustSignals signals={managed.credibility} />}
+      </Section> : null}
+      <Section title={copy?.reviewsTitle ?? "Reviews & recognition"}><ReviewsRecognition reviews={recognition?.reviews} awards={recognition?.awards} profiles={recognition?.profiles} /></Section>
+      {managed?.warranty?.text && <Section tone="muted"><WarrantySupport warranty={{ title: managed.warranty.title || "Warranty & support", text: managed.warranty.text }} /></Section>}
+      <Section title={copy?.projectsTitle ?? "Selected project examples"} tone="muted">
+        {featuredProjects.length ? (
+          <div className="card-grid">{featuredProjects.map((project) => <ProjectCard key={project.slug} project={project} />)}</div>
         ) : (
-          <div className="portfolio-empty"><h3>Verified project stories are coming</h3><p>Only genuine TORENOVATE work will be shown in this section.</p></div>
+          <div className="portfolio-empty"><h3>{copy?.projectsEmptyTitle ?? "Project portfolio in preparation"}</h3><p>{copy?.projectsEmptyText ?? "Published featured projects appear here when available."}</p></div>
         )}
-        <p className="section-link"><Link className="text-link" href="/projects">View all project examples <span aria-hidden="true">→</span></Link></p>
+        {copy?.projectsLinkText !== "" && <p className="section-link"><Link className="text-link" href="/projects">{copy?.projectsLinkText ?? "View all project examples"} <span aria-hidden="true">→</span></Link></p>}
       </Section>
-      <CTASection title="Discuss your renovation" description="Tell us what you are planning for your home." />
+      <CTASection title={copy?.ctaTitle ?? "Discuss your renovation"} description={copy?.ctaText ?? "Tell us what you are planning for your home."} label={copy?.ctaLabel || "Request a Quote"} />
     </>
   );
 }

@@ -15,7 +15,7 @@ MAX_UPLOAD_BYTES = 12 * 1024 * 1024
 MAX_IMAGE_PIXELS = 40_000_000
 MAX_IMAGE_DIMENSION = 2_560
 ALLOWED_IMAGE_FORMATS = {"JPEG", "PNG", "WEBP"}
-ALLOWED_MEDIA_FOLDERS = {"projects", "services"}
+ALLOWED_MEDIA_FOLDERS = {"projects", "services", "pages"}
 # Do not depend on OS MIME registrations; WebP is missing on some Windows hosts.
 IMAGE_MEDIA_TYPES = {
     ".jpg": "image/jpeg",

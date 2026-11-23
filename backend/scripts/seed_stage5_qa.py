@@ -70,6 +70,22 @@ def main() -> None:
                     page_key="home",
                     headline="CMS Stage 5 Home Marker",
                     intro="Published content from the isolated PostgreSQL CMS.",
+                    structured_data={
+                        "reviews": [
+                            {
+                                "reviewer": "QA reviewer",
+                                "text": "Approved CMS QA review.",
+                                "source": "Isolated test",
+                                "approved": True,
+                            },
+                            {
+                                "reviewer": "Unapproved QA reviewer",
+                                "text": "Must not render",
+                                "source": "Isolated test",
+                                "approved": False,
+                            },
+                        ],
+                    },
                     published=True,
                 ),
                 PageContent(
@@ -84,7 +100,7 @@ def main() -> None:
                         "reviews": [
                             {
                                 "reviewer": "QA reviewer",
-                                "text": "Approved CMS QA review.",
+                                "text": "Legacy About review must not render.",
                                 "source": "Isolated test",
                                 "approved": True,
                             }

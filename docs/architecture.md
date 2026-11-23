@@ -69,6 +69,69 @@ cover selection, gallery layout, optional project metadata, and related slugs.
 Structured published PageContent can supply approved Home, About, Process, trust,
 review, award, warranty, and contact data without changing page layouts.
 
+The owner-facing **Homepage** view at `/admin/homepage` edits the existing
+`PageContent(page_key="home")` record using normal fields. Hero text remains in
+`headline`/`intro`; hero metadata, company introduction, ordered reviews, and
+platform links use the existing `structured_data` JSON column. No additional
+content table or database migration is required. Other Home keys and existing
+SEO/body data survive each save. Generic Page Content forms exclude and protect
+Home so the dedicated form is the single editing path. Its template is packaged
+with the backend and extends the existing Starlette Admin layout/authentication.
+
+The form validates lengths, HTTP(S) URLs, internal introduction destinations,
+review ratings, and explicit approvals on the server. New reviews are unapproved;
+legacy approvals are never inferred. A content-version check rejects stale forms;
+existing-row saves lock the record during the update. Save preserves publication
+status, while explicit publish/unpublish actions change it. There is no separate
+draft revision of a published Home record.
+
+Hero uploads reuse `OptimizedImageStorage` in the `pages/` folder of `MEDIA_DIR`.
+Only the image currently referenced by a published Home record is served through
+`/api/v1/media/pages/...`; owner thumbnails remain authenticated. Image metadata
+is projected to a public URL/alt/authenticity object rather than exposing storage
+metadata. Replacing/removing a selection retains old files to avoid deleting
+shared references; they lose public homepage authorization. Storage cleanup is
+an operational follow-up, not an implicit deletion during editing.
+
+Home uses `next/image` with the existing responsive fill/crop/overlay and disables
+additional Next optimization for the already optimized uploaded image.
+Service detail pages apply the same direct-delivery rule to HTTP(S) CMS cover
+images, so changing the backend host does not require a Next image-host allowlist.
+Local illustrative service assets continue using the normal Next image loader.
+CMS fetches
+remain uncached so normal content edits appear after refresh without rebuilding.
+The default hero always retains its illustrative notice; custom images show it
+unless explicitly marked approved real photography. Reviews and profile links
+have no hardcoded fallback, including when Home is missing/unpublished or in
+fixture mode. About reads the published Home record for its entire Reviews &
+recognition section, sharing reviews, order/approval, profile links, and awards.
+Home is the single source and Homepage is the editing entry point; legacy About
+review/profile/award keys are retained in storage but ignored by this section.
+About's other content still comes from its own record. Credibility, warranty,
+services, projects, navigation, and Home metadata behavior remain otherwise
+unchanged. See [the owner guide](../structure/OWNER_GUIDE.md).
+
+About's own text is managed through the authenticated **About Page Management**
+view at `/admin/about-page`. It reuses `PageContent(page_key="about")`, the existing
+headline/intro/SEO columns, and JSON groups for copy, name/story, positioning,
+mission, three working-approach/value cards, and warranty. The form merges only
+its known fields and preserves body/unrelated data and legacy approved cards.
+Normal input fields have backend length validation, CSRF protection, explicit
+publication actions, and the same content-version/row-lock safeguards as Home.
+The generic Page Content form excludes/protects both dedicated records.
+
+The existing `scripts/seed_catalog.py` calls the idempotent About initializer:
+only an absent record gets neutral published copy. Existing records, including
+unpublished or partially filled records, are never overwritten or republished.
+Optional business history/mission/values/background/warranty content starts
+empty and is omitted publicly until entered, avoiding invented credentials or
+specific warranty promises. This is a content initialization change, not a schema
+migration or startup-time table creation. About has no independent static image;
+project images continue through Projects. Its shared recognition still reads
+Home; its project selection still reads the published Projects API. Existing
+metadata generation continues using About's SEO overrides and intro. See
+[the About owner guide](../structure/ABOUT_PAGE_GUIDE.md).
+
 `/projects?service=<service-slug>` filters on the server with normal navigable
 links. Invalid or repeated query values fall back to all projects. Quote URLs
 support both `service` and `project`; a valid project takes precedence and supplies

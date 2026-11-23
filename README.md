@@ -5,6 +5,13 @@ in [the Persian maintenance README](docs/README_MAINTENANCE_FA.md).
 Publishing source to `main` does not deploy the site or transfer its database,
 uploaded media, or local environment settings.
 
+For gradual client handover, see the [homepage structure and editing guide](structure/README.md)
+for every Home section, CMS controls, source-only changes, and current limitations.
+Owners can use the [short Homepage editor guide](structure/OWNER_GUIDE.md) for
+hero text/images, company introduction, manual reviews, and review-profile links.
+The [About Page Management guide](structure/ABOUT_PAGE_GUIDE.md) covers About
+copy, company story, mission/values, section headings, and publishing.
+
 TORENOVATE is a custom website and owner-managed content system for a Canadian
 general contracting and renovation company. The repository contains the public
 Next.js website, FastAPI/PostgreSQL content API, authenticated administration,
@@ -89,11 +96,32 @@ Apply migrations before starting the CMS:
 conda activate torenovate
 Set-Location 'F:\ali\work\torenovate\codebase\backend'
 python -m alembic upgrade head
+python scripts/seed_catalog.py
 python -m uvicorn app.main:app --reload
 ```
 
-Open `http://localhost:8000/admin/` and sign in as the configured owner. New
-projects begin as Draft. Use the project row actions **Manage photos** and
+Open `http://localhost:8000/admin/` and sign in as the configured owner. Homepage
+content is edited through **Homepage** in the existing admin menu;
+normal fields save into the existing `home` PageContent record. Generic Page
+Content administration excludes Home to avoid competing editing paths. The
+homepage form preserves unrelated Home settings and needs no schema migration.
+Saved changes appear after refresh when `CMS_API_URL` points to this backend.
+Hero files use the configured persistent media directory and the existing image
+optimizer. Only explicitly approved reviews are public; empty reviews/profile
+links never restore source quotations or destinations. See the owner guide above
+for save/publication behavior and the remaining developer-managed sections.
+The About page's **Reviews & recognition** section reads the same Home reviews,
+review-profile links, and awards. Manage this shared content through **Homepage**;
+there is no separate About review source.
+
+Use **About Page Management** for the page's own introduction, story,
+mission/positioning, three value cards, background/warranty text, section copy,
+and SEO overrides. The catalog seed initializes a missing About record with
+neutral published copy, without overwriting existing content or publication
+status. Empty optional business statements stay hidden. This uses the existing
+PageContent schema and needs no new migration.
+
+New projects begin as Draft. Use the project row actions **Manage photos** and
 **Secure preview**, then select Published only after content approval. Uploads are
 validated, resized, stripped of EXIF metadata, and stored as WebP under `MEDIA_DIR`.
 Use a persistent, backed-up media directory outside ephemeral deployment storage.
@@ -127,6 +155,10 @@ Approved brand derivatives live under `frontend/public/brand/`: the full logo is
 used on the homepage and footer, the compact logo in navigation, and the isolated
 roof mark as the favicon. Preserve the source artwork outside the repository and
 replace only these optimized derivatives when the client supplies an updated logo.
+
+Service cover photos uploaded through the CMS are already optimized to WebP.
+The service page displays their public API URLs directly, using the same approach
+as managed homepage hero images; no hardcoded Next image-host entry is required.
 
 In a second PowerShell terminal:
 

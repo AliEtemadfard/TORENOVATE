@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session, joinedload, selectinload
 from app.core.config import Settings, get_settings
 from app.db.session import get_engine
 from app.models.cms import PRIMARY_SERVICE_SLUGS, PageContent, Project, ProjectImage, Service
+from app.services.homepage import object_value, public_homepage
 from app.services.media import IMAGE_MEDIA_TYPES
 
 router = APIRouter(tags=["Public content"])
@@ -204,13 +205,24 @@ def public_project(slug: str, request: Request, db: Session = Depends(session_de
 
 
 @router.get("/pages/{key}")
-def public_page(key: str, db: Session = Depends(session_dep)) -> dict:
+def public_page(key: str, request: Request, db: Session = Depends(session_dep)) -> dict:
     page = db.scalar(
         select(PageContent).where(PageContent.page_key == key, PageContent.published.is_(True))
     )
     if page is None:
         raise HTTPException(status_code=404, detail="Page content not published")
     structured = dict(page.structured_data or {})
+    if key == "home":
+        structured = public_homepage(structured)
+        hero = object_value(structured.get("hero"))
+        image_key = object_value(hero.get("image")).get("key")
+        structured["hero"] = {
+            "alt": hero.get("alt", ""),
+            "illustrative": hero.get("illustrative") is not False,
+            "imageUrl": str(request.url_for("public_project_image", key=image_key))
+            if isinstance(image_key, str) and image_key.startswith("pages/")
+            else None,
+        }
     for collection in ("reviews", "awards", "credibility"):
         values = structured.get(collection)
         if isinstance(values, list):
@@ -235,7 +247,7 @@ def public_project_image(
     settings: Settings = Depends(get_settings),
 ):
     # Restrict to actual images attached to public projects; knowing a draft URL is not enough.
-    if not key.startswith(("projects/", "services/")):
+    if not key.startswith(("projects/", "services/", "pages/")):
         raise HTTPException(status_code=404)
     root = Path(settings.media_dir).resolve()
     target = (root / key).resolve()
@@ -262,6 +274,14 @@ def public_project_image(
             isinstance(service.cover_image, dict) and service.cover_image.get("key") == key
             for service in services
         )
+    elif key.startswith("pages/"):
+        page = db.scalar(
+            select(PageContent).where(
+                PageContent.page_key == "home", PageContent.published.is_(True)
+            )
+        )
+        hero = object_value(object_value(page.structured_data if page else None).get("hero"))
+        authorized = object_value(hero.get("image")).get("key") == key
     if not authorized:
         raise HTTPException(status_code=404)
     content_type = IMAGE_MEDIA_TYPES.get(target.suffix.lower())

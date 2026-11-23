@@ -57,10 +57,16 @@ an access-controlled recovery copy outside the application host.
    python -m alembic current
    python -m alembic upgrade head
    python -m alembic check
+   python scripts/seed_catalog.py
    ```
 
 4. Confirm the reported head matches the repository head. For this release it is
    `20261108_06_service_only`.
+
+The catalog initializer creates a missing neutral published About record and
+missing unpublished services. It preserves every existing About record (including
+draft status) and existing service data. Use **About Page Management** to enter
+approved company-specific copy; no new schema migration is required for this editor.
 
 Do not automatically downgrade a production database during code rollback. The
 latest migration removes the redundant Category table and project relationship.

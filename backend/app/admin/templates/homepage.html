@@ -1,0 +1,139 @@
+{% extends "layout.html" %}
+{% block head_meta %}<meta name="robots" content="noindex,nofollow">{% endblock %}
+{% block content %}
+<div class="container-xl pb-4">
+  <h1>Homepage</h1>
+  <p>Update your homepage here. Save changes, then refresh your public website.</p>
+  <p><strong>Current status: {{ "Published" if published else "Unpublished" }}</strong>.
+    {% if published %}Save changes updates the public page immediately.{% else %}Publish when ready. The public page uses default copy while unpublished.{% endif %}
+  </p>
+  {% if saved %}<div class="alert alert-success" role="status">Homepage changes saved successfully.</div>{% endif %}
+  {% if errors %}<div class="alert alert-danger" role="alert"><h2 class="h3">Please correct the following</h2><ul>{% for error in errors %}<li>{{ error }}</li>{% endfor %}</ul></div>{% endif %}
+  {% macro input(name, label, maxlength, help="", multiline=false) %}
+  <div class="mb-3">
+    <label class="form-label" for="{{ name }}">{{ label }}</label>
+    {% if multiline %}<textarea class="form-control" id="{{ name }}" name="{{ name }}" rows="4" maxlength="{{ maxlength }}">{{ values[name] }}</textarea>
+    {% else %}<input class="form-control" id="{{ name }}" name="{{ name }}" value="{{ values[name] }}" maxlength="{{ maxlength }}">{% endif %}
+    {% if help %}<p class="form-hint">{{ help }}</p>{% endif %}
+  </div>
+  {% endmacro %}
+  {% macro review_card(review) %}
+  <article class="card mb-3 review-editor" data-review-id="{{ review.id }}">
+    <div class="card-body">
+      <h3 class="h3">Customer review</h3>
+      <input type="hidden" name="review_id" value="{{ review.id }}">
+      {% for field, label, limit in [("reviewer", "Reviewer Name", 200), ("text", "Review Text", 6000), ("source", "Review Source (Google, HomeStars, or another source)", 120), ("date", "Review Date (optional; for example 2026-11-15)", 80), ("href", "Original Review URL (optional)", 2000)] %}
+      <div class="mb-3">
+        <label class="form-label" for="review_{{ review.id }}_{{ field }}">{{ label }}</label>
+        {% if field == "text" %}<textarea class="form-control" id="review_{{ review.id }}_{{ field }}" name="review_{{ review.id }}_{{ field }}" rows="4" maxlength="{{ limit }}" required>{{ review.get(field, "") or "" }}</textarea>
+        {% else %}<input class="form-control" id="review_{{ review.id }}_{{ field }}" name="review_{{ review.id }}_{{ field }}" value="{{ review.get(field, "") or "" }}" maxlength="{{ limit }}" type="{{ 'url' if field == 'href' else 'text' }}" {% if field in ['reviewer', 'source'] %}required{% endif %}>{% endif %}
+      </div>
+      {% endfor %}
+      <label class="form-label" for="review_{{ review.id }}_rating">Star Rating (optional)</label>
+      <select class="form-select mb-3" id="review_{{ review.id }}_rating" name="review_{{ review.id }}_rating">
+        <option value="">No rating</option>{% for rating in range(1, 6) %}<option value="{{ rating }}" {% if review.get('rating')|string == rating|string %}selected{% endif %}>{{ rating }} of 5 stars</option>{% endfor %}
+      </select>
+      <label class="form-check mb-3"><input class="form-check-input" type="checkbox" name="review_{{ review.id }}_approved" {% if review.get('approved') is sameas true %}checked{% endif %}><span class="form-check-label">Approved for public display</span></label>
+      <p class="form-hint">Approve only reviews you have verified and have permission to publish. Unchecked reviews stay private.</p>
+      <div class="d-flex flex-wrap gap-2">
+        <button class="btn btn-outline-secondary" type="button" data-move="up">Move up</button>
+        <button class="btn btn-outline-secondary" type="button" data-move="down">Move down</button>
+        <button class="btn btn-outline-danger" type="button" data-delete>Delete review</button>
+      </div>
+    </div>
+  </article>
+  {% endmacro %}
+  <form method="post" enctype="multipart/form-data" id="homepage-form">
+    {{ csrf_input(request) }}
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <input type="hidden" name="version" value="{{ version }}">
+    <section class="card mb-4"><div class="card-body">
+      <h2>Hero Section</h2>
+      {{ input("headline", "Hero Heading", 300, "Leave blank to use the default heading.") }}
+      {{ input("intro", "Hero Description", 4000, "Leave blank to use the default description.", true) }}
+      <p class="form-label">Current Hero Background Image</p>
+      {% if image_url %}<img src="{{ image_url }}" alt="Current custom hero image" style="width:100%;max-width:640px;max-height:300px;object-fit:contain" id="current-hero">
+      {% else %}<p>The default illustrative kitchen image is selected.</p>{% endif %}
+      <label class="form-label mt-3" for="hero_image">Upload or replace Hero Background Image</label>
+      <input class="form-control" id="hero_image" name="hero_image" type="file" accept="image/jpeg,image/png,image/webp">
+      <p class="form-hint">JPEG, PNG, or WebP. Up to 12 MB and 40 megapixels. Images are optimized automatically. Changes take effect when saved.</p>
+      <img id="hero-preview" alt="Selected image preview (not saved yet)" hidden style="width:100%;max-width:640px;max-height:300px;object-fit:contain">
+      {% if image_url %}<label class="form-check my-3"><input class="form-check-input" type="checkbox" name="remove_image"><span class="form-check-label">Restore default image (remove the custom selection)</span></label>{% endif %}
+      {{ input("hero_alt", "Hero Image Alt Text", 250, "Describe the image for visitors using screen readers.") }}
+      <label class="form-check"><input class="form-check-input" type="checkbox" name="hero_illustrative" {% if values.hero_illustrative %}checked{% endif %}><span class="form-check-label">This image is illustrative or has not been approved as real company photography</span></label>
+      <p class="form-hint">Uncheck only for approved real photography. The default image always keeps its illustrative notice.</p>
+    </div></section>
+    <section class="card mb-4"><div class="card-body">
+      <h2>Company Introduction</h2>
+      {{ input("label", "Introduction Label", 160) }}
+      {{ input("heading", "Introduction Heading", 300) }}
+      {{ input("description", "Introduction Description", 6000, "Plain text; longer text wraps automatically.", true) }}
+      {{ input("link_text", "Introduction Link Text", 160) }}
+      {{ input("link_url", "Introduction Link URL", 2000, "Use a website path such as /about or a full https:// URL. Leave empty to hide the link.") }}
+    </div></section>
+    <section class="card mb-4"><div class="card-body">
+      <h2>Customer Reviews</h2>
+      <p>Reviews appear in the order below. Only approved reviews are public when the homepage is published. Deleting or disabling reviews never restores old examples.</p>
+      <div id="reviews">{% for review in values.reviews %}{{ review_card(review) }}{% endfor %}</div>
+      <p id="no-reviews" {% if values.reviews %}hidden{% endif %}>No reviews yet. Add a review when you have approved customer feedback.</p>
+      <button class="btn btn-outline-primary" type="button" id="add-review">Add review</button>
+    </div></section>
+    <section class="card mb-4"><div class="card-body">
+      <h2>Review Platform Links</h2>
+      {{ input("googleReviews", "Google Reviews Profile URL", 2000, "Full http:// or https:// URL. Leave empty to hide this button.") }}
+      {{ input("homeStars", "HomeStars Profile URL", 2000, "Full http:// or https:// URL. Leave empty to hide this button.") }}
+    </div></section>
+    <div class="d-flex flex-wrap gap-2">
+      <button class="btn btn-primary" name="action" value="save">Save changes</button>
+      <button class="btn btn-success" name="action" value="publish">Save and publish</button>
+      <button class="btn btn-outline-secondary" name="action" value="unpublish" onclick="return confirm('Save and unpublish homepage content? Custom copy, reviews, and the hero image will no longer be public. Other homepage sections keep their defaults.')">Save and unpublish</button>
+    </div>
+  </form>
+  <template id="review-template">{{ review_card({"id": "__REVIEW_ID__", "approved": false}) }}</template>
+  <noscript><p class="alert alert-warning mt-3">Enable JavaScript to add, delete, or reorder reviews and preview uploads. Existing text fields can still be saved.</p></noscript>
+</div>
+<script>
+(() => {
+  const reviews = document.getElementById('reviews');
+  function update() {
+    const rows = [...reviews.children];
+    document.getElementById('no-reviews').hidden = rows.length > 0;
+    rows.forEach((row, index) => {
+      row.querySelector('h3').textContent = `Review ${index + 1}`;
+      row.querySelector('[data-move="up"]').disabled = index === 0;
+      row.querySelector('[data-move="down"]').disabled = index === rows.length - 1;
+    });
+  }
+  document.getElementById('add-review').addEventListener('click', () => {
+    const key = `new-${crypto.randomUUID()}`;
+    const html = document.getElementById('review-template').innerHTML.replaceAll('__REVIEW_ID__', key);
+    reviews.insertAdjacentHTML('beforeend', html);
+    update();
+    reviews.lastElementChild.querySelector('input:not([type="hidden"])').focus();
+  });
+  reviews.addEventListener('click', event => {
+    const button = event.target.closest('button');
+    if (!button) return;
+    const row = button.closest('.review-editor');
+    if (button.hasAttribute('data-delete') && confirm('Delete this review? Save changes to apply the deletion.')) {
+      row.remove();
+      document.getElementById('add-review').focus();
+    } else if (button.dataset.move === 'up' && row.previousElementSibling) {
+      reviews.insertBefore(row, row.previousElementSibling);
+    } else if (button.dataset.move === 'down' && row.nextElementSibling) {
+      reviews.insertBefore(row.nextElementSibling, row);
+    }
+    update();
+  });
+  let previewUrl;
+  document.getElementById('hero_image').addEventListener('change', event => {
+    if (previewUrl) URL.revokeObjectURL(previewUrl);
+    const file = event.target.files[0];
+    const preview = document.getElementById('hero-preview');
+    preview.hidden = !file;
+    if (file) { previewUrl = URL.createObjectURL(file); preview.src = previewUrl; }
+  });
+  update();
+})();
+</script>
+{% endblock %}

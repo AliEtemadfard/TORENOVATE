@@ -70,6 +70,8 @@ for (const title of ["Site Visit &amp; Consultation", "Estimate", "Contract", "C
 const about = await html("/about");
 assert(about.includes("CMS Stage 5 About Marker"));
 assert(about.includes("Approved CMS QA review."));
+assert(home.includes("Approved CMS QA review."), "Home owns the shared reviews");
+assert(!about.includes("Legacy About review must not render."), "About has no separate review source");
 assert(!about.includes("Must not render"));
 assert(about.includes("QA warranty marker"));
 

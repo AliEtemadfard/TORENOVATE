@@ -6,6 +6,7 @@ import { ReviewsRecognition, TrustSignals, WarrantySupport } from "@/components/
 import { CTASection, ProcessSteps, ProjectCard, Section, ServiceCard } from "@/components/ui";
 import { getPageContent, getProjects, getServices } from "@/lib/content";
 import { pageMetadata, withServiceArea } from "@/lib/seo";
+import { safeContentLink } from "@/lib/links";
 
 export const metadata: Metadata = pageMetadata(
   "/",
@@ -18,14 +19,19 @@ export default async function HomePage() {
   const featuredProjects = projects.filter((project) => project.featured).slice(0, 3);
   const managed = content?.structuredData;
   const usingIllustrativeFixtures = !process.env.CMS_API_URL;
+  const hero = managed?.hero;
+  const introduction = managed?.introduction;
+  const introductionUrl = safeContentLink(introduction?.link_url ?? "/about", true);
+  const introductionExternal = introductionUrl?.startsWith("http");
 
   return (
     <>
       <section className="home-hero" aria-labelledby="home-hero-heading">
         <Image
           className="home-hero__image"
-          src="/images/hero-illustrative-kitchen.png"
-          alt="Illustrative contemporary residential kitchen interior"
+          src={hero?.imageUrl || "/images/hero-illustrative-kitchen.png"}
+          alt={hero?.imageUrl ? hero.alt || "TORENOVATE residential renovation" : "Illustrative contemporary residential kitchen interior"}
+          unoptimized={Boolean(hero?.imageUrl)}
           fill
           priority
           sizes="100vw"
@@ -40,19 +46,19 @@ export default async function HomePage() {
             <Link className="button" href="/contact">Request a Quote</Link>
             <Link className="button button--ghost" href="/projects">Explore Our Projects</Link>
           </div>
-          <p className="illustrative-note">Illustrative image — approved TORENOVATE photography required.</p>
+          {(!hero?.imageUrl || hero.illustrative !== false) && <p className="illustrative-note">Illustrative image — approved TORENOVATE photography required.</p>}
         </div>
       </section>
 
       <Section>
         <div className="intro-split">
           <div>
-            <p className="eyebrow">A connected approach</p>
-            <h2>General contracting for the renovation as a whole.</h2>
+            <p className="eyebrow">{introduction?.label ?? "A connected approach"}</p>
+            <h2>{introduction?.heading ?? "General contracting for the renovation as a whole."}</h2>
           </div>
           <div className="intro-split__copy">
-            <p className="lead">TORENOVATE is positioned for homeowners planning complete, coordinated residential renovation work rather than isolated handyman tasks.</p>
-            <Link className="text-link" href="/about">About TORENOVATE <span aria-hidden="true">→</span></Link>
+            <p className="lead">{introduction?.description ?? "TORENOVATE is positioned for homeowners planning complete, coordinated residential renovation work rather than isolated handyman tasks."}</p>
+            {introductionUrl && (introduction?.link_text ?? "About TORENOVATE") && <Link className="text-link" href={introductionUrl} target={introductionExternal ? "_blank" : undefined} rel={introductionExternal ? "noopener noreferrer" : undefined}>{introduction?.link_text ?? "About TORENOVATE"} <span aria-hidden="true">→</span></Link>}
           </div>
         </div>
       </Section>

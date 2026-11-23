@@ -48,7 +48,12 @@ for (const [slug, title] of [
   ["exterior-decks", "Decks &amp; Exterior Renovation"],
 ]) {
   assert(servicesHtml.includes(title), `${title}: service title`);
-  await read(`/services/${slug}`);
+  const servicePage = await read(`/services/${slug}`);
+  for (const match of servicePage.matchAll(/<img\b[^>]*src="(https?:\/\/[^"<>]+\/api\/v1\/media\/services\/[^"<>]+)"/g)) {
+    const image = await fetch(match[1].replaceAll("&amp;", "&"), { signal: AbortSignal.timeout(15000) });
+    assert.equal(image.status, 200, `${slug}: uploaded service image loads`);
+    assert(image.headers.get("content-type")?.startsWith("image/"), `${slug}: media is an image`);
+  }
 }
 
 const processHtml = await read("/process");
@@ -123,7 +128,9 @@ if (projectCount && projectsHtml.includes('/projects/willowdale-full-home-refres
   assert(paths.size > 0, "Published CMS projects have detail links");
   for (const path of paths) {
     const detail = await read(path);
-    assert(detail.includes('data-gallery-layout="'), `${path}: managed gallery layout`);
+    assert(detail.includes('data-gallery-layout="') ||
+      (detail.includes('class="gallery-empty"') && detail.includes("Approved project photography will be added here.")),
+    `${path}: managed gallery or the supported empty-gallery state`);
   }
   contact = await read("/contact?service=basement-renovation");
 } else {
@@ -148,11 +155,28 @@ assert(!repeated.includes("Selected service:"), "Ambiguous values ignored");
 const home = await read("/");
 assert(home.includes("torenovate-logo-full.png"), "Full approved logo rendered");
 assert(home.includes("torenovate-logo-compact.png"), "Compact approved logo rendered");
-assert(home.includes("fouzia Ait, Oshawa"), "Verified HomeStars review rendered");
-assert(home.includes("HomeStars user from North York"), "Verified North York review rendered");
-assert(home.includes("Google Reviews"), "Google Reviews profile link rendered");
-assert(home.includes("2–3 Year Workmanship Warranty"), "Approved warranty heading rendered");
+const reviewCount = (home.match(/class="review"/g) ?? []).length;
+assert(reviewCount > 0 || home.includes("Approved customer reviews will appear here when available."),
+  "Managed reviews or the explicit empty state render without hardcoded review fallback");
+// Empty review-profile URLs intentionally hide their buttons. Owner-managed
+// review names, URLs, and warranty copy must not be asserted as fixed fixtures.
+assert(home.includes('class="warranty-panel"'), "Warranty section remains available");
 assert(!home.includes("Official award details and profile link pending"), "Unverified award is not published");
+
+function recognitionMarkup(html) {
+  const start = html.indexOf('<div class="recognition-layout');
+  assert(start >= 0, "Shared reviews/recognition panel exists");
+  const tags = /<\/?div\b[^>]*>/g;
+  tags.lastIndex = start;
+  let depth = 0;
+  for (let tag; (tag = tags.exec(html));) {
+    depth += tag[0].startsWith("</") ? -1 : 1;
+    if (depth === 0) return html.slice(start, tags.lastIndex);
+  }
+  assert.fail("Shared recognition markup must be balanced");
+}
+assert.equal(recognitionMarkup(await read("/about")), recognitionMarkup(home),
+  "About uses the same Home reviews, approval/order, profile links, and award");
 
 for (const path of ["/missing-page", "/services/missing-service", "/projects/missing-project"]) {
   const html = await read(path, 404);

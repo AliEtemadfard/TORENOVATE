@@ -1,6 +1,7 @@
 import Link from "next/link";
 
-import { clientConfirmation, reviewProfiles, trustSignals, verifiedReviews, warrantyCopy } from "@/lib/trust";
+import { clientConfirmation, trustSignals, warrantyCopy } from "@/lib/trust";
+import { safeContentLink } from "@/lib/links";
 import type { ManagedAward, ManagedCredibility, ManagedProfileLinks, ManagedReview, ManagedWarranty } from "@/lib/content";
 
 export type Review = {
@@ -39,11 +40,11 @@ export function ReviewsRecognition({
   awards?: ManagedAward[];
   profiles?: ManagedProfileLinks;
 }) {
-  const publishedReviews = reviews.length ? reviews : verifiedReviews;
+  const publishedReviews = reviews.filter((review) => "approved" in review && review.approved === true);
   const award = awards[0];
   const profileLinks = {
-    googleReviews: profiles?.googleReviews || reviewProfiles.googleReviews,
-    homeStars: profiles?.homeStars || reviewProfiles.homeStars,
+    googleReviews: safeContentLink(profiles?.googleReviews),
+    homeStars: safeContentLink(profiles?.homeStars),
   };
   return (
     <div className={award ? "recognition-layout" : "recognition-layout recognition-layout--single"}>
@@ -51,20 +52,21 @@ export function ReviewsRecognition({
         <p className="eyebrow">Customer reviews</p>
         <h3 id="reviews-title">Verified customer feedback.</h3>
         <div className="review-list">
-          {publishedReviews.map((review) => (
-            <figure className="review" key={`${review.source}-${review.reviewer}-${review.date ?? ""}`}>
-              {review.rating ? <p className="review__rating" aria-label={`${review.rating} out of 5 stars`}>{"★".repeat(review.rating)}</p> : null}
+          {publishedReviews.map((review, index) => (
+            <figure className="review" key={`${review.source}-${review.reviewer}-${index}`}>
+              {review.rating && Number.isInteger(review.rating) && review.rating >= 1 && review.rating <= 5 ? <p className="review__rating" aria-label={`${review.rating} out of 5 stars`}>{"★".repeat(review.rating)}</p> : null}
               <blockquote>{review.text}</blockquote>
               <figcaption>
                 {review.reviewer} · {review.source}{review.date ? ` · ${review.date}` : ""}
-                {review.href ? <> · <Link href={review.href} target="_blank" rel="noopener noreferrer" aria-label={`Read ${review.reviewer}'s review on ${review.source} (opens in a new tab)`}>Original review</Link></> : null}
+                {safeContentLink(review.href) ? <> · <Link href={safeContentLink(review.href)!} target="_blank" rel="noopener noreferrer" aria-label={`Read ${review.reviewer}'s review on ${review.source} (opens in a new tab)`}>Original review</Link></> : null}
               </figcaption>
             </figure>
           ))}
         </div>
+        {!publishedReviews.length && <p className="reviews-empty">Approved customer reviews will appear here when available.</p>}
         <div className="profile-links" aria-label="External review profiles">
-          <Link href={profileLinks.googleReviews} target="_blank" rel="noopener noreferrer" aria-label="View TORENOVATE on Google Reviews (opens in a new tab)">Google Reviews</Link>
-          <Link href={profileLinks.homeStars} target="_blank" rel="noopener noreferrer" aria-label="View TORENOVATE on HomeStars (opens in a new tab)">HomeStars profile</Link>
+          {profileLinks.googleReviews && <Link href={profileLinks.googleReviews} target="_blank" rel="noopener noreferrer" aria-label="View TORENOVATE on Google Reviews (opens in a new tab)">Google Reviews</Link>}
+          {profileLinks.homeStars && <Link href={profileLinks.homeStars} target="_blank" rel="noopener noreferrer" aria-label="View TORENOVATE on HomeStars (opens in a new tab)">HomeStars profile</Link>}
         </div>
       </section>
       {award ? (

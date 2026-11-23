@@ -20,6 +20,9 @@ export default async function ServiceDetailPage({ params }: { params: Promise<{ 
   const service = await getService(slug);
   if (!service) notFound();
   const relatedProjects = await getProjectsForService(service.slug);
+  // CMS uploads are already optimized WebP files. Serve them directly, as the
+  // homepage hero does, without tying Next's image loader to a deployment host.
+  const managedImage = Boolean(process.env.CMS_API_URL && /^https?:\/\//.test(service.image ?? ""));
   const expectations = service.expectations ?? ["A project-specific scope discussion", "Clear coordination of the agreed work", "A final review of the completed scope"];
 
   return (
@@ -32,7 +35,7 @@ export default async function ServiceDetailPage({ params }: { params: Promise<{ 
       <Section>
         <div className="service-overview">
           <div><p className="eyebrow">Service overview</p><h2>A coordinated scope from planning through handover.</h2><p className="lead">{service.description}</p></div>
-          <div>{service.image ? <><div className="service-visual"><Image src={service.image} alt={service.imageAlt ?? `Illustrative ${service.title} image`} fill sizes="(max-width: 760px) 100vw, 50vw" /></div><p className="illustrative-caption">Illustrative image — approved TORENOVATE photography required.</p></> : <PlaceholderImage label={service.title} tall />}</div>
+          <div>{service.image ? <><div className="service-visual"><Image src={service.image} alt={service.imageAlt ?? `Illustrative ${service.title} image`} fill unoptimized={managedImage} sizes="(max-width: 760px) 100vw, 50vw" /></div><p className="illustrative-caption">Illustrative image — approved TORENOVATE photography required.</p></> : <PlaceholderImage label={service.title} tall />}</div>
         </div>
       </Section>
       {service.scopeGroups?.length ? (

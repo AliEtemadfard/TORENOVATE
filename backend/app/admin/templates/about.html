@@ -1,0 +1,40 @@
+{% extends "layout.html" %}
+{% block head_meta %}<meta name="robots" content="noindex,nofollow">{% endblock %}
+{% block content %}
+<div class="container-xl pb-4">
+  <h1>About Page Management</h1>
+  <p>Edit your About page using the fields below. Save, then refresh the public page.</p>
+  <p><strong>Current status: {{ "Published" if published else "Unpublished" }}</strong>.
+    {% if published %}Save changes updates the public page immediately.{% else %}Publish when ready. Unpublished text stays private.{% endif %}
+  </p>
+  <p class="alert alert-info">Manage shared reviews and platform links in <a href="/admin/homepage">Homepage</a>.
+    Featured projects and their photographs come from Projects. Services keep their existing editor.
+    This page has no separate photograph upload slot.</p>
+  {% if saved %}<div class="alert alert-success" role="status">About page changes saved successfully.</div>{% endif %}
+  {% if errors %}<div class="alert alert-danger" role="alert"><h2 class="h3">Please correct the following</h2><ul>{% for error in errors %}<li>{{ error }}</li>{% endfor %}</ul></div>{% endif %}
+  <form method="post" id="about-form">
+    {{ csrf_input(request) }}
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <input type="hidden" name="version" value="{{ version }}">
+    {% for title, fields in sections %}
+    <section class="card mb-4"><div class="card-body">
+      <h2>{{ title }}</h2>
+      {% for field in fields %}
+      <div class="mb-3">
+        <label class="form-label" for="{{ field.name }}">{{ field.title }}</label>
+        {% if field.maxLength > 500 %}<textarea class="form-control" id="{{ field.name }}" name="{{ field.name }}" rows="4" maxlength="{{ field.maxLength }}">{{ values[field.name] }}</textarea>
+        {% else %}<input class="form-control" id="{{ field.name }}" name="{{ field.name }}" maxlength="{{ field.maxLength }}" value="{{ values[field.name] }}">{% endif %}
+        {% if field.description %}<p class="form-hint">{{ field.description }}</p>{% endif %}
+      </div>
+      {% endfor %}
+    </div></section>
+    {% endfor %}
+    <p class="form-hint">Empty optional story, mission, value cards, professional background, or warranty text stays hidden. Publish only approved copy. Existing unrelated settings are preserved.</p>
+    <div class="d-flex flex-wrap gap-2">
+      <button class="btn btn-primary" name="action" value="save">Save changes</button>
+      <button class="btn btn-success" name="action" value="publish">Save and publish</button>
+      <button class="btn btn-outline-secondary" name="action" value="unpublish" onclick="return confirm('Save privately and unpublish About content? Shared reviews and project records are unaffected.')">Save and unpublish</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

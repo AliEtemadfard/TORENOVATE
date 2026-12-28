@@ -4,6 +4,14 @@ export type ProcessStep = {
   detail: string;
 };
 
+export function resolveProcessSteps(managed?: ProcessStep[]): ProcessStep[] {
+  // An explicit empty list hides the stages; only an absent setting uses defaults.
+  if (managed === undefined) return projectProcess;
+  if (!Array.isArray(managed)) return [];
+  return managed.filter((step) => typeof step?.title === "string" && step.title.trim())
+    .map((step) => ({ title: step.title, summary: typeof step.summary === "string" ? step.summary : "", detail: typeof step.detail === "string" ? step.detail : "" }));
+}
+
 export const projectProcess: ProcessStep[] = [
   { title: "Site Visit & Consultation", summary: "Discuss goals, existing conditions, scope, and expectations.", detail: "Begin with a conversation and site review focused on the property, the work being considered, priorities, and the information needed to define the next step." },
   { title: "Estimate", summary: "Prepare and explain an estimate based on the discussed scope.", detail: "Develop an estimate around the understood project scope and review the assumptions, allowances, and open decisions that may affect it." },

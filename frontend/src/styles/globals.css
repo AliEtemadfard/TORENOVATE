@@ -66,8 +66,7 @@ main:focus { outline: none; }
 .home-hero__lead { max-width: 37rem; font-size: clamp(1.1rem, 2.2vw, 1.45rem); line-height: 1.5; }
 .eyebrow { margin-bottom: 0.65rem; color: var(--forest); font-size: 0.68rem; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; }
 .eyebrow--light { color: var(--white); }
-.illustrative-note, .temporary-note { color: var(--muted-text); font-size: 0.8rem; line-height: 1.45; }
-.illustrative-note { max-width: 32rem; margin: 1.3rem 0 0; color: rgb(255 255 255 / 72%); }
+.temporary-note { color: var(--muted-text); font-size: 0.8rem; line-height: 1.45; }
 
 .page-hero { padding: clamp(5rem, 10vw, 8rem) 0 clamp(3.5rem, 7vw, 5rem); background: var(--sand); }
 .page-hero .lead { max-width: 48rem; }
@@ -102,7 +101,6 @@ main:focus { outline: none; }
 .service-overview { display: grid; grid-template-columns: minmax(18rem, 0.85fr) minmax(22rem, 1.15fr); gap: clamp(2rem, 7vw, 7rem); align-items: center; }
 .service-visual { position: relative; aspect-ratio: 3 / 2; overflow: hidden; background: var(--sand); }
 .service-visual img { object-fit: cover; }
-.illustrative-caption { margin: 0.7rem 0 0; color: var(--muted-text); font-size: 0.78rem; }
 .scope-groups { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem; margin-bottom: 1.5rem; }
 .scope-groups article { border-top: 3px solid var(--forest); background: var(--paper); padding: 1.35rem; }
 .scope-groups ul { margin: 0; padding-left: 1.15rem; }

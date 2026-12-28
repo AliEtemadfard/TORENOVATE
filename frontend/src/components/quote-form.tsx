@@ -48,6 +48,10 @@ export function QuoteForm({ services, selectedService, selectedProject }: {
         body: JSON.stringify({ ...payload, idempotencyKey: idempotencyKey.current }),
       });
       if (!response.ok) {
+        if (response.status === 422) {
+          const error = await response.json();
+          if (typeof error.detail === "string") throw new Error(error.detail);
+        }
         throw new Error(response.status === 429
           ? "Too many attempts. Please wait a few minutes and try again."
           : "We could not submit your request. Please review the form and try again.");
@@ -63,14 +67,14 @@ export function QuoteForm({ services, selectedService, selectedProject }: {
 
   return (
     <>
-      <p id="quote-form-note">Required fields are marked. We will use these details only to respond to your request. See the <Link href="/privacy">privacy notice</Link>.</p>
+      <p id="quote-form-note">Required fields are marked. We use these details to review and respond to your inquiry. See the <Link href="/privacy">privacy policy</Link>.</p>
       {message && <p className={status === "success" ? "success-message" : "form-error"} role={status === "error" ? "alert" : "status"}>{message}</p>}
       <form className="quote-form" method="post" onSubmit={submit} aria-describedby="quote-form-note">
         {selectedProject && <input type="hidden" name="project" value={selectedProject} />}
         <label>Name *<input name="name" required autoComplete="name" minLength={2} maxLength={120} /></label>
         <label>Email *<input name="email" type="email" required autoComplete="email" maxLength={254} /></label>
         <label>Phone<input name="phone" type="tel" autoComplete="tel" maxLength={50} /></label>
-        <label>Project Location<input name="location" autoComplete="street-address" maxLength={200} /></label>
+        <label>Project Location<input name="location" placeholder="City or neighbourhood" maxLength={200} /></label>
         <label>Project Type
           <select name="service" defaultValue={selectedService ?? ""}>
             <option value="">Select a service</option>

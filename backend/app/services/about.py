@@ -34,7 +34,7 @@ ABOUT_BINDINGS = {
     "cta_label": ("about", "ctaLabel"),
 }
 ABOUT_SECTIONS = [
-    ("Page Introduction", ["hero_label", "headline", "intro"]),
+    ("Page Introduction", ["hero_label", "headline", "intro", "body"]),
     ("Company Background and Story", ["story_label", "story_title", "story_text"]),
     (
         "Mission and Positioning",
@@ -55,7 +55,7 @@ ABOUT_SECTIONS = [
     ),
     ("Professional Background", ["credibility_title", "credibility_text"]),
     ("Shared Reviews", ["reviews_title"]),
-    ("Warranty and Support", ["warranty_title", "warranty_text"]),
+    ("Shared Warranty and Support (Home, About, Process)", ["warranty_title", "warranty_text"]),
     (
         "Featured Projects",
         ["projects_title", "projects_empty_title", "projects_empty_text", "projects_link_text"],
@@ -70,7 +70,7 @@ def about_editor_values(page: PageContent | None) -> dict:
     if page is None:
         return values
     structured = object_value(page.structured_data)
-    for field in ("headline", "intro", "seo_title", "seo_description"):
+    for field in ("headline", "intro", "body", "seo_title", "seo_description"):
         values[field] = getattr(page, field)
     for field, (group, key) in ABOUT_BINDINGS.items():
         content = object_value(structured.get(group))
@@ -102,7 +102,7 @@ def apply_about_fields(page: PageContent, fields: AboutFields) -> None:
         items.append(item)
     working["items"] = items + previous[3:]
     structured["workingApproach"] = working
-    for field in ("headline", "intro", "seo_title", "seo_description"):
+    for field in ("headline", "intro", "body", "seo_title", "seo_description"):
         setattr(page, field, getattr(fields, field))
     page.structured_data = structured
 

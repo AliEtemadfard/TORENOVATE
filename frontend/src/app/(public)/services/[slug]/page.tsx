@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { Breadcrumbs, CTASection, PageHero, PlaceholderImage, ProjectCard, Section } from "@/components/ui";
+import { Breadcrumbs, CTASection, PageHero, ProjectCard, Section } from "@/components/ui";
 import { getProjectsForService, getService } from "@/lib/content";
 import { quoteHref } from "@/lib/navigation";
 import { serviceMetadata } from "@/lib/seo";
@@ -23,7 +23,7 @@ export default async function ServiceDetailPage({ params }: { params: Promise<{ 
   // CMS uploads are already optimized WebP files. Serve them directly, as the
   // homepage hero does, without tying Next's image loader to a deployment host.
   const managedImage = Boolean(process.env.CMS_API_URL && /^https?:\/\//.test(service.image ?? ""));
-  const expectations = service.expectations ?? ["A project-specific scope discussion", "Clear coordination of the agreed work", "A final review of the completed scope"];
+  const expectations = service.expectations ?? [];
 
   return (
     <>
@@ -32,21 +32,21 @@ export default async function ServiceDetailPage({ params }: { params: Promise<{ 
         <p className="lead">{service.shortDescription}</p>
         <div className="button-row"><Link className="button" href={quoteHref({ service: service.slug })}>Request a Quote</Link><Link className="button button--secondary" href={`/projects?service=${encodeURIComponent(service.slug)}`}>Related Projects</Link></div>
       </PageHero>
-      <Section>
+      {(service.description || service.image) && <Section>
         <div className="service-overview">
           <div><p className="eyebrow">Service overview</p><h2>A coordinated scope from planning through handover.</h2><p className="lead">{service.description}</p></div>
-          <div>{service.image ? <><div className="service-visual"><Image src={service.image} alt={service.imageAlt ?? `Illustrative ${service.title} image`} fill unoptimized={managedImage} sizes="(max-width: 760px) 100vw, 50vw" /></div><p className="illustrative-caption">Illustrative image — approved TORENOVATE photography required.</p></> : <PlaceholderImage label={service.title} tall />}</div>
+          {service.image && <div className="service-visual"><Image src={service.image} alt={(service.imageAlt || service.title).replace(/^Illustrative\s+/i, "")} fill unoptimized={managedImage} sizes="(max-width: 760px) 100vw, 50vw" /></div>}
         </div>
-      </Section>
+      </Section>}
       {service.scopeGroups?.length ? (
-        <Section title="General contracting scope" tone="muted"><div className="scope-groups">{service.scopeGroups.map((group) => <article key={group.title}><h3>{group.title}</h3><ul>{group.items.map((item) => <li key={item}>{item}</li>)}</ul></article>)}</div><p className="temporary-note">Specialist trade work may be coordinated through subcontractors where required. Trade roles, licences, and certifications must be verified for each project.</p></Section>
+        <Section title={`${service.title} scope`} tone="muted"><div className="scope-groups">{service.scopeGroups.map((group) => <article key={group.title}><h3>{group.title}</h3><ul>{group.items.map((item) => <li key={item}>{item}</li>)}</ul></article>)}</div></Section>
       ) : (
-        <Section title="Typical project activities" tone="muted"><ul className="check-list">{service.includes.map((item) => <li key={item}>{item}</li>)}</ul></Section>
+        service.includes.length > 0 && <Section title="Typical project activities" tone="muted"><ul className="check-list">{service.includes.map((item) => <li key={item}>{item}</li>)}</ul></Section>
       )}
-      <Section title="Project capabilities"><div className="feature-grid">{service.capabilities.map((item) => <div key={item}><h3>{item}</h3></div>)}</div></Section>
-      <Section title="What clients can expect" tone="muted"><ol className="expectation-list">{expectations.map((item, index) => <li key={item}><span>{String(index + 1).padStart(2, "0")}</span><p>{item}</p></li>)}</ol></Section>
-      <Section title="Related project examples">
-        {relatedProjects.length ? <div className="card-grid">{relatedProjects.map((project) => <ProjectCard key={project.slug} project={project} />)}</div> : <div className="context-note"><p>Approved project examples for this service will be added here.</p><p className="temporary-note">Client-approved project content required</p></div>}
+      {service.capabilities.length > 0 && <Section title="Project capabilities"><div className="feature-grid">{service.capabilities.map((item) => <div key={item}><h3>{item}</h3></div>)}</div></Section>}
+      {expectations.length > 0 && <Section title="What clients can expect" tone="muted"><ol className="expectation-list">{expectations.map((item, index) => <li key={item}><span>{String(index + 1).padStart(2, "0")}</span><p>{item}</p></li>)}</ol></Section>}
+      <Section title="Related projects">
+        {relatedProjects.length ? <div className="card-grid">{relatedProjects.map((project) => <ProjectCard key={project.slug} project={project} />)}</div> : <div className="context-note"><p>No projects to display for this service yet.</p></div>}
         <p className="section-link"><Link className="text-link" href={`/projects?service=${encodeURIComponent(service.slug)}`}>Browse projects for this service <span aria-hidden="true">→</span></Link></p>
       </Section>
       <Section title="Understand the renovation process" tone="muted"><p>See the six-stage path from site visit and consultation through warranty and support.</p><Link className="text-link" href="/process">Learn about our process <span aria-hidden="true">→</span></Link></Section>

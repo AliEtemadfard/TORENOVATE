@@ -20,8 +20,10 @@ function normalizeImage(
 ): ProjectImage {
   return {
     ...image,
+    label: image.label.replace(/^Illustrative\s+/i, ""),
     id: image.id ?? `${stage}-${index + 1}`,
-    alt: image.alt ?? image.label,
+    alt: (image.alt || image.label).replace(/^Illustrative\s+/i, ""),
+    caption: /(?:actual|approved) TORENOVATE (?:project )?photography required/i.test(image.caption ?? "") ? "" : image.caption,
     stage: image.stage ?? stage,
     order: Number.isFinite(image.order) ? image.order : index,
     illustrative: image.illustrative ?? false,
@@ -47,7 +49,7 @@ export function inferGalleryLayout(images: ProjectImage[]): ProjectGalleryLayout
 }
 
 export function normalizeProject(project: Project): NormalizedProject {
-  const unifiedImages = project.images?.length
+  const unifiedImages = Array.isArray(project.images)
     ? project.images.map((image, index) => normalizeImage(image, image.stage ?? "final", index))
     : [
         ...(project.beforeImages ?? []).map((image, index) => normalizeImage(image, "before", index)),

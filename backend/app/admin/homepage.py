@@ -1,5 +1,6 @@
 """One owner-facing form over the existing home PageContent record."""
 
+import json
 from pathlib import Path
 
 from pydantic import ValidationError
@@ -17,7 +18,7 @@ from app.admin.tools import _csrf_token, _verify_csrf
 from app.core.config import Settings
 from app.db.session import get_engine
 from app.models.cms import PageContent
-from app.schemas.homepage import HomepageFields, HomepageReview
+from app.schemas.homepage import HomepageAward, HomepageFields, HomepageReview
 from app.services.homepage import editor_values, object_value, page_version, review_rows
 from app.services.media import ImageValidationError, OptimizedImageStorage
 
@@ -50,6 +51,23 @@ class HomepageView(CustomView):
                 _verify_csrf(request, form.get("csrf"))
                 values = {key: str(form.get(key, "")) for key in HomepageFields.model_fields}
                 values["hero_illustrative"] = form.get("hero_illustrative") == "on"
+                values["awards_json"] = str(form.get("awards_json", "[]"))
+                awards = []
+                try:
+                    if len(values["awards_json"]) > 100000:
+                        raise ValueError("Awards data is too long.")
+                    raw_awards = json.loads(values["awards_json"])
+                    if not isinstance(raw_awards, list) or len(raw_awards) > 100:
+                        raise ValueError("Use a JSON list of up to 100 awards.")
+                    awards = [
+                        HomepageAward.model_validate(item).model_dump() for item in raw_awards
+                    ]
+                except (ValueError, ValidationError):
+                    errors.append(
+                        "Awards: use a JSON list with title, text, href, "
+                        "and a boolean approved value. "
+                        "URLs must use HTTP(S)."
+                    )
                 ids = form.getlist("review_id")
                 values["reviews"] = [
                     {
@@ -134,12 +152,19 @@ class HomepageView(CustomView):
                     profiles = dict(object_value(structured.get("profiles")))
                     profiles.update(googleReviews=fields.googleReviews, homeStars=fields.homeStars)
                     structured.update(
-                        hero=hero, introduction=introduction, reviews=reviews, profiles=profiles
+                        hero=hero,
+                        introduction=introduction,
+                        reviews=reviews,
+                        profiles=profiles,
+                        awards=awards,
                     )
                     if page is None:
                         page = PageContent(page_key="home")
                         db.add(page)
                     page.headline, page.intro = fields.headline, fields.intro
+                    page.body = fields.body
+                    page.seo_title = fields.seo_title
+                    page.seo_description = fields.seo_description
                     page.structured_data = structured
                     if action != "save":
                         page.published = action == "publish"

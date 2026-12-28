@@ -3,9 +3,12 @@
 import { projects as mockProjects } from "@/data/projects";
 import { services as mockServices } from "@/data/services";
 import { normalizeProjects } from "@/lib/projects";
+import { cache } from "react";
+import { safeContentLink } from "@/lib/links";
+import { siteOrigin } from "@/lib/seo";
 import type { NormalizedProject, Project, Service } from "@/types/content";
 
-const apiBase = process.env.CMS_API_URL?.replace(/\/$/, "");
+const apiBase = process.env.CMS_API_URL?.trim().replace(/\/$/, "");
 
 export type ManagedCredibility = { title: string; text: string; approved?: boolean };
 export type ManagedReview = {
@@ -21,6 +24,7 @@ export type ManagedAward = { title: string; text: string; href?: string; approve
 export type ManagedWarranty = { title?: string; text?: string };
 export type ManagedProfileLinks = { googleReviews?: string; homeStars?: string };
 export type ManagedProcessStep = { title: string; summary: string; detail: string };
+export type ManagedContact = { email?: string; phone?: string; address?: string; hours?: string };
 export type ManagedPage = {
   key: string;
   headline: string;
@@ -29,6 +33,7 @@ export type ManagedPage = {
   seoTitle?: string;
   seoDescription?: string;
   structuredData?: {
+    contact?: ManagedContact;
     about?: {
       heroLabel?: string;
       storyLabel?: string;
@@ -64,40 +69,7 @@ export type ManagedPage = {
   };
 };
 
-const canonicalServiceSlugs = [
-  "general-contracting",
-  "basement-renovation",
-  "kitchen-renovation",
-  "bathroom-renovation",
-  "exterior-decks",
-] as const;
-
-function withCanonicalServiceFallback(managed: Service[]): Service[] {
-  const managedBySlug = new Map(managed.map((service) => [service.slug, service]));
-  const fallbackBySlug = new Map(mockServices.map((service) => [service.slug, service]));
-
-  return canonicalServiceSlugs.map((slug) => {
-    const fallback = fallbackBySlug.get(slug)!;
-    const service = managedBySlug.get(slug);
-    if (!service) return fallback;
-    return {
-      ...fallback,
-      ...service,
-      title: service.title?.trim() || fallback.title,
-      shortDescription: service.shortDescription?.trim() || fallback.shortDescription,
-      description: service.description?.trim() || fallback.description,
-      includes: service.includes?.length ? service.includes : fallback.includes,
-      capabilities: service.capabilities?.length ? service.capabilities : fallback.capabilities,
-      expectations: service.expectations?.length ? service.expectations : fallback.expectations,
-      scopeGroups: service.scopeGroups?.length ? service.scopeGroups : fallback.scopeGroups,
-      image: service.image || fallback.image,
-      imageAlt: service.imageAlt?.trim() || fallback.imageAlt,
-      primary: slug === "general-contracting",
-    };
-  });
-}
-
-async function apiGet<T>(path: string, optional = false): Promise<T | null> {
+const apiGet = cache(async function apiGet<T>(path: string, optional = false): Promise<T | null> {
   if (!apiBase) return null;
   const response = await fetch(`${apiBase}${path}`, { cache: "no-store" });
   if (response.status === 404 && optional) return null;
@@ -105,11 +77,17 @@ async function apiGet<T>(path: string, optional = false): Promise<T | null> {
     throw new Error(`TORENOVATE CMS request failed (${response.status}) for ${path}`);
   }
   return (await response.json()) as T;
-}
+});
 
 export async function getServices(): Promise<Service[]> {
   if (!apiBase) return mockServices;
-  return withCanonicalServiceFallback((await apiGet<Service[]>("/services")) ?? []);
+  return getPublishedServices();
+}
+
+/** Published CMS records only; sitemap discovery must never use fixture fallbacks. */
+export async function getPublishedServices(): Promise<Service[]> {
+  if (!apiBase) return [];
+  return (await apiGet<Service[]>("/services")) ?? [];
 }
 
 export async function getService(slug: string): Promise<Service | undefined> {
@@ -132,4 +110,18 @@ export async function getProjectsForService(serviceSlug: string): Promise<Normal
 export async function getPageContent(key: string): Promise<ManagedPage | null> {
   if (!apiBase) return null;
   return await apiGet<ManagedPage>(`/pages/${encodeURIComponent(key)}`, true);
+}
+
+export async function resolveContentLink(value?: string): Promise<string | undefined> {
+  const href = safeContentLink(value, true);
+  if (!href) return undefined;
+  const parsed = new URL(href, siteOrigin);
+  const publicHost = new URL(siteOrigin).hostname.replace(/^www\./, "");
+  if (!href.startsWith("/") && parsed.hostname.replace(/^www\./, "") !== publicHost) return href;
+  const path = parsed.pathname.replace(/\/$/, "") || "/";
+  if (["/", "/services", "/projects", "/process", "/about", "/contact", "/privacy"].includes(path)) return href;
+  const parts = path.split("/");
+  if (parts.length === 3 && parts[1] === "services" && await getService(parts[2])) return href;
+  if (parts.length === 3 && parts[1] === "projects" && await getProject(parts[2])) return href;
+  return undefined;
 }

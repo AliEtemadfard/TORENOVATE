@@ -4,12 +4,14 @@ from pathlib import Path
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import FileResponse
+from pydantic import ValidationError
 from sqlalchemy import select
 from sqlalchemy.orm import Session, joinedload, selectinload
 
 from app.core.config import Settings, get_settings
 from app.db.session import get_engine
 from app.models.cms import PRIMARY_SERVICE_SLUGS, PageContent, Project, ProjectImage, Service
+from app.schemas.page import ProcessStage
 from app.services.homepage import object_value, public_homepage
 from app.services.media import IMAGE_MEDIA_TYPES
 
@@ -131,8 +133,18 @@ def project_out(request: Request, project: Project) -> dict:
         "galleryLayout": project.gallery_layout,
         "coverImageId": cover_id,
         "images": images,
-        "relatedServiceSlugs": [service.slug for service in project.related_services],
-        "relatedProjectSlugs": [related.slug for related in project.related_projects],
+        "relatedServiceSlugs": [
+            service.slug
+            for service in project.related_services
+            if service.published and service.slug in PRIMARY_SERVICE_SLUGS
+        ],
+        "relatedProjectSlugs": [
+            related.slug
+            for related in project.related_projects
+            if related.status == "published"
+            and related.service.published
+            and related.service.slug in PRIMARY_SERVICE_SLUGS
+        ],
         "featured": project.featured,
         "seoTitle": project.seo_title,
         "seoDescription": project.seo_description,
@@ -170,12 +182,16 @@ def public_projects(request: Request, db: Session = Depends(session_dep)) -> lis
     projects = db.scalars(
         select(Project)
         .join(Project.service)
-        .where(Project.status == "published", Service.published.is_(True))
+        .where(
+            Project.status == "published",
+            Service.published.is_(True),
+            Service.slug.in_(PRIMARY_SERVICE_SLUGS),
+        )
         .options(
             joinedload(Project.service),
             selectinload(Project.images),
             selectinload(Project.related_services),
-            selectinload(Project.related_projects),
+            selectinload(Project.related_projects).joinedload(Project.service),
         )
         .order_by(Project.created_at.desc(), Project.id.desc())
     ).all()
@@ -191,12 +207,13 @@ def public_project(slug: str, request: Request, db: Session = Depends(session_de
             Project.slug == slug,
             Project.status == "published",
             Service.published.is_(True),
+            Service.slug.in_(PRIMARY_SERVICE_SLUGS),
         )
         .options(
             joinedload(Project.service),
             selectinload(Project.images),
             selectinload(Project.related_services),
-            selectinload(Project.related_projects),
+            selectinload(Project.related_projects).joinedload(Project.service),
         )
     )
     if project is None:
@@ -211,7 +228,67 @@ def public_page(key: str, request: Request, db: Session = Depends(session_dep)) 
     )
     if page is None:
         raise HTTPException(status_code=404, detail="Page content not published")
-    structured = dict(page.structured_data or {})
+    structured = dict(object_value(page.structured_data))
+    for group in (
+        "about",
+        "mission",
+        "nameRoots",
+        "positioning",
+        "workingApproach",
+        "warranty",
+        "contact",
+        "introduction",
+        "profiles",
+    ):
+        if group in structured:
+            structured[group] = dict(object_value(structured[group]))
+            for name in (
+                "title",
+                "text",
+                "label",
+                "heading",
+                "description",
+                "link_text",
+                "link_url",
+                "heroLabel",
+                "storyLabel",
+                "credibilityTitle",
+                "credibilityText",
+                "reviewsTitle",
+                "projectsTitle",
+                "projectsEmptyTitle",
+                "projectsEmptyText",
+                "projectsLinkText",
+                "ctaTitle",
+                "ctaText",
+                "ctaLabel",
+                "email",
+                "phone",
+                "address",
+                "hours",
+                "googleReviews",
+                "homeStars",
+            ):
+                if name in structured[group] and not isinstance(structured[group][name], str):
+                    structured[group][name] = ""
+    working = object_value(structured.get("workingApproach"))
+    if "items" in working:
+        values = working["items"] if isinstance(working["items"], list) else []
+        working["items"] = [
+            {"title": item.get("title", ""), "text": item.get("text", "")}
+            for item in values
+            if isinstance(item, dict)
+            and isinstance(item.get("title", ""), str)
+            and isinstance(item.get("text", ""), str)
+        ]
+    if "process" in structured:
+        steps = structured["process"] if isinstance(structured["process"], list) else []
+        structured["process"] = []
+        for step in steps:
+            try:
+                structured["process"].append(ProcessStage.model_validate(step).model_dump())
+            except ValidationError:
+                continue
     if key == "home":
         structured = public_homepage(structured)
         hero = object_value(structured.get("hero"))
@@ -225,10 +302,19 @@ def public_page(key: str, request: Request, db: Session = Depends(session_dep)) 
         }
     for collection in ("reviews", "awards", "credibility"):
         values = structured.get(collection)
-        if isinstance(values, list):
-            structured[collection] = [
-                item for item in values if isinstance(item, dict) and item.get("approved") is True
-            ]
+        if collection in structured:
+            structured[collection] = (
+                [
+                    item
+                    for item in values
+                    if isinstance(item, dict)
+                    and item.get("approved") is True
+                    and isinstance(item.get("title", ""), str)
+                    and isinstance(item.get("text", ""), str)
+                ]
+                if isinstance(values, list)
+                else []
+            )
     return {
         "key": page.page_key,
         "headline": page.headline,
@@ -259,7 +345,11 @@ def public_project_image(
             select(ProjectImage)
             .join(ProjectImage.project)
             .join(Project.service)
-            .where(Project.status == "published", Service.published.is_(True))
+            .where(
+                Project.status == "published",
+                Service.published.is_(True),
+                Service.slug.in_(PRIMARY_SERVICE_SLUGS),
+            )
         ).all()
         authorized = any(
             isinstance(photo.file, dict) and photo.file.get("key") == key for photo in photos

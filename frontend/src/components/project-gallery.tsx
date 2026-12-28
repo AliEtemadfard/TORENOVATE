@@ -22,12 +22,13 @@ const layoutTitles = {
 type GallerySection = { stage: ProjectImageStage; title: string; images: ProjectImage[] };
 
 function projectSections(project: NormalizedProject): GallerySection[] {
-  const orderedStages: ProjectImageStage[] = ["before", "during", "after", "final"];
-  return orderedStages
-    .map((stage) => ({
+  const orderedStages: ProjectImageStage[] = project.galleryLayout === "final-only"
+    ? ["final"] : project.galleryLayout === "before-after" ? ["before", "after"] : ["before", "during", "after"];
+  return orderedStages.map((stage) => ({
       stage,
       title: stageTitles[stage],
-      images: project.images.filter((image) => image.stage === stage),
+      images: project.images.filter((image) => stage === "after" || stage === "final"
+        ? image.stage === "after" || image.stage === "final" : image.stage === stage),
     }))
     .filter((section) => section.images.length > 0);
 }
@@ -97,7 +98,7 @@ export function ProjectGallery({ project }: { project: NormalizedProject }) {
   if (!sections.length) {
     return (
       <div className="gallery-empty">
-        <p>Approved project photography will be added here.</p>
+        <p>Project photography is not available yet.</p>
       </div>
     );
   }
@@ -106,9 +107,6 @@ export function ProjectGallery({ project }: { project: NormalizedProject }) {
     <>
       <div className="gallery-intro">
         <p className="eyebrow">Gallery format: {layoutTitles[project.galleryLayout]}</p>
-        {project.images.some((image) => image.illustrative) && (
-          <p className="temporary-note">Illustrative gallery preview - actual TORENOVATE project photography required (Client confirmation required).</p>
-        )}
       </div>
       <div className="project-gallery" data-gallery-layout={project.galleryLayout}>
         {sections.map((section) => (

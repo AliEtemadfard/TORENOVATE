@@ -13,7 +13,7 @@ DEFAULT_INTRO = (
     "Professional Residential General Contracting, Construction & Renovations "
     "Across Toronto and the GTA."
 )
-DEFAULT_ALT = "Illustrative contemporary residential kitchen interior"
+DEFAULT_ALT = "Contemporary residential kitchen interior"
 DEFAULT_INTRODUCTION = {
     "label": "A connected approach",
     "heading": "General contracting for the renovation as a whole.",
@@ -63,7 +63,11 @@ def editor_values(page: PageContent | None) -> dict:
     profiles = object_value(structured.get("profiles"))
     return {
         "headline": page.headline if page and page.headline else DEFAULT_HEADLINE,
-        "intro": page.intro if page and page.intro else DEFAULT_INTRO,
+        "intro": page.intro if page else DEFAULT_INTRO,
+        "body": page.body if page else "",
+        "seo_title": page.seo_title if page else "",
+        "seo_description": page.seo_description if page else "",
+        "awards_json": json.dumps(structured.get("awards", []), ensure_ascii=False, indent=2),
         "hero_alt": hero.get("alt", DEFAULT_ALT),
         "hero_illustrative": hero.get("illustrative", True) is not False,
         **{key: introduction.get(key, default) for key, default in DEFAULT_INTRODUCTION.items()},

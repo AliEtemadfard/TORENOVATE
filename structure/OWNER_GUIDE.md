@@ -20,15 +20,15 @@ before saving again so neither person's changes are overwritten.
 
 ## Hero Section
 
-1. Edit **Hero Heading** and **Hero Description**. Leaving either blank restores
-   its original default text.
+1. Edit **Hero Heading** and **Hero Description**. A blank heading uses the neutral
+   default; a blank description stays hidden.
 2. Choose an image using **Upload or replace Hero Background Image**. A preview
    appears before saving. The current saved custom image is also shown.
 3. Write **Hero Image Alt Text** describing the photograph.
 4. Leave the illustrative-image checkbox checked for examples or unapproved
    photography. Uncheck it only for approved real company photography. The
-   illustrative notice then disappears after saving. The default kitchen image
-   always displays the notice.
+   setting records provenance for administration. No image sample notice is
+   displayed publicly, for either the default or an uploaded photograph.
 5. Save. To change the photograph later, choose another file. To return to the
    original image, select **Restore default image** and save without choosing a
    replacement file.
@@ -85,12 +85,14 @@ hardcoded destinations. The original-review URL in a review is a separate link.
 
 ## What still needs a developer?
 
-Colors, fonts, logos, menu/footer changes, section layout/order, the Home process
-preview, most other fixed section copy, and homepage SEO integration still need
-a developer. Services and projects use their existing administration screens.
-Credibility, awards, warranty, and other existing Home data are preserved when
-this form is saved; this editor does not yet provide new visual controls for
-those sections. The optional award panel remains unchanged.
+Colors, fonts, logos, menu labels, section layout/order, and fixed template labels
+still need a developer. Home SEO and additional body text are editable here.
+Awards have an advanced validated JSON editor; all approved awards are shared
+with About. Use About Page Management for shared company values/background and
+warranty, and Page Contents (process) for the stages also displayed on Home.
+Use Page Contents (contact) for contact information shared with every footer.
+Services and projects use their existing editors; unpublished services and their
+projects disappear from public pages rather than restoring defaults.
 
 The generic Page Content screen is for other pages. Home is intentionally managed
 through **Homepage** so there are no competing raw-data forms for the same page.

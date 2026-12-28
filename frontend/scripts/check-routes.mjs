@@ -39,15 +39,9 @@ while (pending.length) {
 }
 const cards = (html) => (html.match(/<article\b[^>]*class="card project-card"/g) ?? []).length;
 const servicesHtml = await read("/services");
-assert.equal((servicesHtml.match(/<article\b[^>]*class="card service-card/g) ?? []).length, 5, "Exactly five primary services");
-for (const [slug, title] of [
-  ["general-contracting", "General Contracting"],
-  ["basement-renovation", "Basement Renovation"],
-  ["kitchen-renovation", "Kitchen Renovation"],
-  ["bathroom-renovation", "Bathroom Renovation"],
-  ["exterior-decks", "Decks &amp; Exterior Renovation"],
-]) {
-  assert(servicesHtml.includes(title), `${title}: service title`);
+const serviceSlugs = [...new Set([...servicesHtml.matchAll(/href="\/services\/([^"/?#]+)"/g)].map((match) => match[1]))];
+assert.equal((servicesHtml.match(/<article\b[^>]*class="card service-card/g) ?? []).length, serviceSlugs.length, "Each published service has one card");
+for (const slug of serviceSlugs) {
   const servicePage = await read(`/services/${slug}`);
   for (const match of servicePage.matchAll(/<img\b[^>]*src="(https?:\/\/[^"<>]+\/api\/v1\/media\/services\/[^"<>]+)"/g)) {
     const image = await fetch(match[1].replaceAll("&amp;", "&"), { signal: AbortSignal.timeout(15000) });
@@ -57,12 +51,8 @@ for (const [slug, title] of [
 }
 
 const processHtml = await read("/process");
-let previousProcessIndex = -1;
-for (const step of ["Site Visit &amp; Consultation", "Estimate", "Contract", "Construction", "Handover", "Warranty &amp; Support"]) {
-  const index = processHtml.indexOf(step);
-  assert(index > previousProcessIndex, `${step}: six-stage order`);
-  previousProcessIndex = index;
-}
+const stepTitles = (html) => [...html.matchAll(/<strong>(.*?)<\/strong>/g)].map((match) => match[1]);
+assert.deepEqual(stepTitles(await read("/")), stepTitles(processHtml), "Home and Process share the same ordered stages");
 
 const legacyService = await fetch(new URL("/services/interior-renovation", base), {
   redirect: "manual",
@@ -88,7 +78,7 @@ if (projectCount && projectsHtml.includes('/projects/willowdale-full-home-refres
   const galleryMarkup = fullGallery.slice(fullGallery.indexOf('data-gallery-layout="before-during-after"'));
   const beforeIndex = galleryMarkup.indexOf("Before - neutral layout placeholder");
   const duringIndex = galleryMarkup.indexOf("During construction - neutral layout placeholder");
-  const afterIndex = galleryMarkup.indexOf("Illustrative completed residential interior");
+  const afterIndex = galleryMarkup.indexOf("completed residential interior");
   assert(beforeIndex >= 0 && beforeIndex < duringIndex && duringIndex < afterIndex, "Deterministic stage and image ordering");
   assert(fullGallery.includes('/images/illustrative-general-contracting.png'), "Explicit project cover is rendered");
 
@@ -107,8 +97,8 @@ if (projectCount && projectsHtml.includes('/projects/willowdale-full-home-refres
   assert(!coverFallback.includes("Project status"), "Missing optional status is omitted");
 
   const noImages = await read("/projects/cedar-deck-aurora");
-  assert(noImages.includes("Approved project photography will be added here."), "Missing gallery images show a safe fallback");
-  assert(noImages.includes("cover image placeholder"), "Missing cover image shows a labelled fallback");
+  assert(noImages.includes("Project photography is not available yet."), "Missing gallery images show a safe fallback");
+  assert(noImages.includes("Photo unavailable"), "Missing cover image shows a labelled fallback");
   assert(!noImages.includes('src=""'), "Missing images never render an empty source");
 
   contact = await read("/contact?project=modern-basement-richmond-hill&service=kitchen-renovation");
@@ -129,12 +119,12 @@ if (projectCount && projectsHtml.includes('/projects/willowdale-full-home-refres
   for (const path of paths) {
     const detail = await read(path);
     assert(detail.includes('data-gallery-layout="') ||
-      (detail.includes('class="gallery-empty"') && detail.includes("Approved project photography will be added here.")),
+      (detail.includes('class="gallery-empty"') && detail.includes("Project photography is not available yet.")),
     `${path}: managed gallery or the supported empty-gallery state`);
   }
   contact = await read("/contact?service=basement-renovation");
 } else {
-  assert(projectsHtml.includes("Published projects will appear here"), "Empty CMS shows an honest portfolio state");
+  assert(projectsHtml.includes("No projects to display yet"), "Empty CMS shows an honest portfolio state");
   assert.equal(cards(await read("/projects?category=basement-renovation")), 0);
   assert.equal(cards(await read("/projects?service=basement-renovation")), 0);
   contact = await read("/contact?service=basement-renovation");
@@ -145,7 +135,7 @@ assert(!contact.includes("Preview only"), "Prototype-only quote copy removed");
 assert.match(contact, /<textarea\b(?=[^>]*name="description")(?=[^>]*required)/, "Required project description");
 assert.match(contact, /<input\b(?=[^>]*name="website")/, "Quote honeypot field");
 assert.match(contact, /<form\b(?=[^>]*class="quote-form")(?=[^>]*method="post")/, "No-JavaScript fallback uses POST");
-assert.match(contact, /<option\b(?=[^>]*value="basement-renovation")(?=[^>]*selected)[^>]*>/, "Selected service reaches quote form");
+if (serviceSlugs.includes("basement-renovation")) assert.match(contact, /<option\b(?=[^>]*value="basement-renovation")(?=[^>]*selected)[^>]*>/, "Selected service reaches quote form");
 const invalid = await read("/contact?service=unknown&project=unknown");
 assert(!invalid.includes("Inspired by:"), "Unknown project ignored");
 assert(!invalid.includes("Selected service:"), "Unknown service ignored");
@@ -153,6 +143,9 @@ const repeated = await read("/contact?service=basement-renovation&service=kitche
 assert(!repeated.includes("Selected service:"), "Ambiguous values ignored");
 
 const home = await read("/");
+const privacy = await read("/privacy");
+assert(!/client confirmation required|require client approval before launch/i.test(privacy),
+  "Privacy page has no release placeholders");
 assert(home.includes("torenovate-logo-full.png"), "Full approved logo rendered");
 assert(home.includes("torenovate-logo-compact.png"), "Compact approved logo rendered");
 const reviewCount = (home.match(/class="review"/g) ?? []).length;
@@ -160,7 +153,9 @@ assert(reviewCount > 0 || home.includes("Approved customer reviews will appear h
   "Managed reviews or the explicit empty state render without hardcoded review fallback");
 // Empty review-profile URLs intentionally hide their buttons. Owner-managed
 // review names, URLs, and warranty copy must not be asserted as fixed fixtures.
-assert(home.includes('class="warranty-panel"'), "Warranty section remains available");
+const warrantyMarkup = (html) => html.match(/<aside class="warranty-panel"[\s\S]*?<\/aside>/)?.[0] ?? "";
+assert.equal(warrantyMarkup(home), warrantyMarkup(processHtml), "Home and Process share warranty content or its removal");
+assert.equal(warrantyMarkup(home), warrantyMarkup(await read("/about")), "About owns the same shared warranty");
 assert(!home.includes("Official award details and profile link pending"), "Unverified award is not published");
 
 function recognitionMarkup(html) {

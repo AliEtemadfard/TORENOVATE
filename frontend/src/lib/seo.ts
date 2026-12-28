@@ -1,34 +1,17 @@
 import type { Metadata } from "next";
 
 import { selectProjectCover } from "@/lib/projects";
+import { getIndexingConfiguration } from "@/lib/indexing";
 import type { NormalizedProject, Service } from "@/types/content";
 
 export const SITE_NAME = "TORENOVATE";
 
-/**
- * SITE_URL must be the actual public origin before search indexing is enabled.
- * Development remains noindex by default, even when a public URL is configured.
- */
-function getConfiguredOrigin(): URL | null {
-  const raw = process.env.SITE_URL?.trim();
-  if (!raw) return null;
-  try {
-    const url = new URL(raw);
-    if (!(["http:", "https:"].includes(url.protocol))) return null;
-    if (url.username || url.password || url.search || url.hash || url.pathname !== "/") return null;
-    return url;
-  } catch {
-    return null;
-  }
-}
-
-export const siteOrigin = getConfiguredOrigin()?.origin ?? "http://localhost:3000";
-
-// Explicit opt-in prevents a placeholder/local/test site being accidentally indexed.
-export const searchIndexingEnabled =
-  process.env.SITE_INDEXABLE === "true" &&
-  getConfiguredOrigin()?.protocol === "https:" &&
-  !["localhost", "127.0.0.1", "::1"].includes(getConfiguredOrigin()?.hostname ?? "");
+// Local/staging previews stay noindex; invalid launch configuration fails explicitly.
+export const { siteOrigin, searchIndexingEnabled } = getIndexingConfiguration({
+  SITE_URL: process.env.SITE_URL,
+  SITE_INDEXABLE: process.env.SITE_INDEXABLE,
+  CMS_API_URL: process.env.CMS_API_URL,
+});
 
 const area = process.env.SEO_SERVICE_AREA?.trim() ?? "";
 
@@ -69,8 +52,8 @@ export type SeoInput = {
 };
 
 export function buildMetadata(input: SeoInput): Metadata {
-  const title = brandedTitle(input.seoTitle || input.fallbackTitle);
-  const description = shortDescription(input.seoDescription || input.fallbackDescription) ||
+  const title = brandedTitle(cleanText(input.seoTitle) || input.fallbackTitle);
+  const description = shortDescription(cleanText(input.seoDescription) || input.fallbackDescription) ||
     `Explore renovation services and completed projects by ${SITE_NAME}.`;
   const url = absolutePageUrl(input.path);
   const index = searchIndexingEnabled && !input.noindex;
@@ -86,7 +69,7 @@ export function buildMetadata(input: SeoInput): Metadata {
     title,
     description,
     alternates: { canonical: url },
-    robots: { index, follow: index },
+    robots: { index, follow: searchIndexingEnabled },
     openGraph: {
       title,
       description,
@@ -105,7 +88,7 @@ export function buildMetadata(input: SeoInput): Metadata {
   };
 }
 
-export function serviceMetadata(service: Service): Metadata {
+export function serviceMetadata(service: Service, noindex = false): Metadata {
   return buildMetadata({
     path: `/services/${encodeURIComponent(service.slug)}`,
     fallbackTitle: withServiceArea(service.title),
@@ -113,6 +96,9 @@ export function serviceMetadata(service: Service): Metadata {
       `Learn about ${service.title} with ${SITE_NAME}.`,
     seoTitle: service.seoTitle,
     seoDescription: service.seoDescription,
+    imageUrl: service.image || undefined,
+    imageAlt: (service.imageAlt || service.title).replace(/^Illustrative\s+/i, ""),
+    noindex,
   });
 }
 
@@ -135,9 +121,11 @@ export function projectMetadata(project: NormalizedProject): Metadata {
 }
 
 export type PageSeo = {
+  headline?: string;
   seoTitle?: string;
   seoDescription?: string;
   intro?: string;
+  structuredData?: { hero?: { imageUrl?: string | null; alt?: string } };
 } | null;
 
 export function pageMetadata(
@@ -149,10 +137,12 @@ export function pageMetadata(
 ): Metadata {
   return buildMetadata({
     path,
-    fallbackTitle,
+    fallbackTitle: page?.headline || fallbackTitle,
     fallbackDescription: page?.intro || fallbackDescription,
     seoTitle: page?.seoTitle,
     seoDescription: page?.seoDescription,
+    imageUrl: page?.structuredData?.hero?.imageUrl || undefined,
+    imageAlt: page?.structuredData?.hero?.alt?.replace(/^Illustrative\s+/i, ""),
     noindex,
   });
 }

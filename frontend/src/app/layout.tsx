@@ -9,6 +9,9 @@ export const metadata: Metadata = {
   title: "TORENOVATE | Home Renovation & General Contracting",
   description: "Explore renovation services, real projects and the renovation process at TORENOVATE.",
   robots: { index: searchIndexingEnabled, follow: searchIndexingEnabled },
+  verification: process.env.GOOGLE_SITE_VERIFICATION?.trim()
+    ? { google: process.env.GOOGLE_SITE_VERIFICATION.trim() }
+    : undefined,
   icons: { icon: "/brand/torenovate-favicon.png" },
 };
 

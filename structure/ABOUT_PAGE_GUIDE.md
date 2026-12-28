@@ -1,5 +1,10 @@
 # About Page Management
 
+Values and professional background also appear on Home. Warranty text is shared
+by Home, About, and Process; clearing the terms or unpublishing About hides them
+everywhere. Additional Page Text edits the About body. See the
+[current content map](../docs/CONTENT_MANAGEMENT.md) for all shared sources.
+
 Sign in to the existing Content Manager and select **About Page Management**
 (`/admin/about-page`). The editor uses normal fields and the existing About
 record. You never need to enter `page_key` or edit JSON.

@@ -1,8 +1,7 @@
 import type { Project, ProjectImage, ProjectImageStage } from "@/types/content";
 
 const provisionalLocation = "Toronto & GTA (Client confirmation required)";
-const galleryNotice =
-  "Illustrative gallery preview - actual TORENOVATE project photography required (Client confirmation required).";
+const galleryNotice = "";
 
 function placeholder(id: string, label: string, stage: ProjectImageStage, order: number): ProjectImage {
   return { id, label, alt: label, stage, order, caption: galleryNotice, illustrative: true };

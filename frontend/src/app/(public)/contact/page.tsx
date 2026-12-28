@@ -3,6 +3,7 @@ import { pageMetadata } from "@/lib/seo";
 import Link from "next/link";
 
 import { QuoteForm } from "@/components/quote-form";
+import { ContactDetails } from "@/components/contact-details";
 import { PageHero, Section } from "@/components/ui";
 import { getPageContent, getProject, getService, getServices } from "@/lib/content";
 import { getQueryValue } from "@/lib/navigation";
@@ -26,7 +27,7 @@ export default async function ContactPage({ searchParams }: { searchParams: Prom
   return (
     <>
       <PageHero title={content?.headline || "Request a quote"}>
-        <p className="lead">{content?.intro || "Share a few details about your renovation."}</p>
+        <p className="lead">{content?.intro ?? "Share a few details about your renovation."}</p>
         <p>Submit the project details below and the TORENOVATE team will follow up.</p>
       </PageHero>
       <Section title="Start the conversation">
@@ -37,7 +38,8 @@ export default async function ContactPage({ searchParams }: { searchParams: Prom
             {project && <p className="context-note">Inspired by: <Link href={`/projects/${project.slug}`}>{project.title}</Link></p>}
             {service && <p className="context-note">Selected service: <strong>{service.title}</strong></p>}
             <p><Link href="/services">Explore services</Link> · <Link href="/process">See our process</Link></p>
-            <p style={{ whiteSpace: "pre-line" }}>{content?.body || "Verified business contact details will be added before launch."}</p>
+            {content?.body && <p style={{ whiteSpace: "pre-line" }}>{content.body}</p>}
+            <ContactDetails details={content?.structuredData?.contact} />
           </div>
           <div>
             <h3>Quote request form</h3>

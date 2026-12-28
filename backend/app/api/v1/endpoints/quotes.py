@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 
 from app.core.config import Settings, get_settings
 from app.db.session import get_engine
-from app.models.cms import QuoteRequest
+from app.models.cms import PRIMARY_SERVICE_SLUGS, Project, QuoteRequest, Service
 from app.schemas.quote import QuoteRequestAccepted, QuoteRequestCreate
 from app.services.quotes import QuoteRateLimiter
 
@@ -38,6 +38,40 @@ def create_quote_request(
     # Return the normal accepted shape for bot submissions without storing them.
     if payload.website:
         return QuoteRequestAccepted()
+
+    # A stale form must not create an inquiry pointing at hidden or removed content.
+    # Preserve the idempotent response even if the original content later changes.
+    existing = db.scalar(
+        select(QuoteRequest).where(QuoteRequest.idempotency_key == payload.idempotency_key)
+    )
+    if existing is not None:
+        return QuoteRequestAccepted(requestId=existing.id)
+    if payload.project_slug:
+        project = db.scalar(
+            select(Project)
+            .join(Project.service)
+            .where(
+                Project.slug == payload.project_slug,
+                Project.status == "published",
+                Service.published.is_(True),
+                Service.slug.in_(PRIMARY_SERVICE_SLUGS),
+            )
+        )
+        if project is None:
+            raise HTTPException(
+                422, "This project is no longer available. Refresh the form and try again."
+            )
+        if payload.service_slug and payload.service_slug != project.service.slug:
+            raise HTTPException(422, "The selected project belongs to a different service.")
+        payload.service_slug = project.service.slug
+    elif payload.service_slug:
+        service = db.scalar(
+            select(Service).where(Service.slug == payload.service_slug, Service.published.is_(True))
+        )
+        if service is None:
+            raise HTTPException(
+                422, "This service is no longer available. Refresh the form and try again."
+            )
 
     inquiry = QuoteRequest(
         name=payload.name,

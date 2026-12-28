@@ -4,33 +4,53 @@ import Link from "next/link";
 
 import { ReviewsRecognition, TrustSignals, WarrantySupport } from "@/components/trust-sections";
 import { CTASection, ProcessSteps, ProjectCard, Section, ServiceCard } from "@/components/ui";
-import { getPageContent, getProjects, getServices } from "@/lib/content";
-import { pageMetadata, withServiceArea } from "@/lib/seo";
-import { safeContentLink } from "@/lib/links";
+import { getPageContent, getProjects, getServices, resolveContentLink } from "@/lib/content";
+import { buildMetadata, searchIndexingEnabled, SITE_NAME, siteOrigin, withServiceArea } from "@/lib/seo";
+import { resolveProcessSteps } from "@/lib/process";
 
-export const metadata: Metadata = pageMetadata(
-  "/",
-  withServiceArea("Premium Build & Renovate"),
-  "Professional Residential General Contracting, Construction & Renovations Across Toronto and the GTA.",
-);
+export async function generateMetadata(): Promise<Metadata> {
+  const content = await getPageContent("home");
+  return buildMetadata({
+    path: "/",
+    fallbackTitle: withServiceArea("Home Renovation & General Contracting"),
+    fallbackDescription: "TORENOVATE provides residential general contracting, kitchen, bathroom and basement renovations, and deck and exterior work across Toronto and the GTA.",
+    seoTitle: content?.seoTitle,
+    seoDescription: content?.seoDescription,
+    imageUrl: content?.structuredData?.hero?.imageUrl || undefined,
+    imageAlt: content?.structuredData?.hero?.alt,
+  });
+}
 
 export default async function HomePage() {
-  const [projects, services, content] = await Promise.all([getProjects(), getServices(), getPageContent("home")]);
+  const [projects, services, content, about, process] = await Promise.all([
+    getProjects(), getServices(), getPageContent("home"), getPageContent("about"), getPageContent("process"),
+  ]);
   const featuredProjects = projects.filter((project) => project.featured).slice(0, 3);
   const managed = content?.structuredData;
-  const usingIllustrativeFixtures = !process.env.CMS_API_URL;
+  const company = about?.structuredData;
+  const values = company?.workingApproach?.items?.filter((item) => item.title || item.text) ?? [];
+  const steps = resolveProcessSteps(process?.structuredData?.process);
   const hero = managed?.hero;
   const introduction = managed?.introduction;
-  const introductionUrl = safeContentLink(introduction?.link_url ?? "/about", true);
+  const introductionLabel = introduction?.label ?? "A connected approach";
+  const introductionHeading = introduction?.heading ?? "General contracting for the renovation as a whole.";
+  const introductionDescription = introduction?.description ?? "TORENOVATE is positioned for homeowners planning complete, coordinated residential renovation work rather than isolated handyman tasks.";
+  const introductionUrl = await resolveContentLink(introduction?.link_url ?? "/about");
   const introductionExternal = introductionUrl?.startsWith("http");
 
   return (
     <>
+      {searchIndexingEnabled && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({
+        "@context": "https://schema.org",
+        "@type": "WebSite",
+        name: SITE_NAME,
+        url: new URL("/", siteOrigin).href,
+      }).replace(/</g, "\\u003c") }} />}
       <section className="home-hero" aria-labelledby="home-hero-heading">
         <Image
           className="home-hero__image"
           src={hero?.imageUrl || "/images/hero-illustrative-kitchen.png"}
-          alt={hero?.imageUrl ? hero.alt || "TORENOVATE residential renovation" : "Illustrative contemporary residential kitchen interior"}
+          alt={(hero?.imageUrl ? hero.alt || "TORENOVATE residential renovation" : "Contemporary residential kitchen interior").replace(/^Illustrative\s+/i, "")}
           unoptimized={Boolean(hero?.imageUrl)}
           fill
           priority
@@ -41,73 +61,70 @@ export default async function HomePage() {
           <Image className="home-hero__brand" src="/brand/torenovate-logo-full.png" alt="TORENOVATE — Premium Build & Renovate" width={2171} height={724} priority />
           <p className="eyebrow eyebrow--light">Toronto &amp; GTA residential contracting</p>
           <h1 id="home-hero-heading">{content?.headline || "Premium Build & Renovate"}</h1>
-          <p className="home-hero__lead">{content?.intro || "Professional Residential General Contracting, Construction & Renovations Across Toronto and the GTA."}</p>
+          {(content?.intro ?? "Professional Residential General Contracting, Construction & Renovations Across Toronto and the GTA.") && <p className="home-hero__lead">{content?.intro ?? "Professional Residential General Contracting, Construction & Renovations Across Toronto and the GTA."}</p>}
           <div className="button-row">
             <Link className="button" href="/contact">Request a Quote</Link>
             <Link className="button button--ghost" href="/projects">Explore Our Projects</Link>
           </div>
-          {(!hero?.imageUrl || hero.illustrative !== false) && <p className="illustrative-note">Illustrative image — approved TORENOVATE photography required.</p>}
         </div>
       </section>
 
-      <Section>
+      {(introductionLabel || introductionHeading || introductionDescription || (introductionUrl && introduction?.link_text)) && <Section>
         <div className="intro-split">
           <div>
-            <p className="eyebrow">{introduction?.label ?? "A connected approach"}</p>
-            <h2>{introduction?.heading ?? "General contracting for the renovation as a whole."}</h2>
+            {introductionLabel && <p className="eyebrow">{introductionLabel}</p>}
+            {introductionHeading && <h2>{introductionHeading}</h2>}
           </div>
           <div className="intro-split__copy">
-            <p className="lead">{introduction?.description ?? "TORENOVATE is positioned for homeowners planning complete, coordinated residential renovation work rather than isolated handyman tasks."}</p>
+            {introductionDescription && <p className="lead">{introductionDescription}</p>}
             {introductionUrl && (introduction?.link_text ?? "About TORENOVATE") && <Link className="text-link" href={introductionUrl} target={introductionExternal ? "_blank" : undefined} rel={introductionExternal ? "noopener noreferrer" : undefined}>{introduction?.link_text ?? "About TORENOVATE"} <span aria-hidden="true">→</span></Link>}
           </div>
         </div>
-      </Section>
+      </Section>}
 
-      <Section title="Services for a connected scope" tone="muted">
-        <p className="section-intro">Explore five connected services, with General Contracting as the primary project-delivery service.</p>
+      {content?.body && <Section><p className="lead" style={{ whiteSpace: "pre-line" }}>{content.body}</p></Section>}
+
+      {services.length > 0 && <Section title="Services for your renovation" tone="muted">
         <div className="card-grid card-grid--three services-grid">{services.map((service) => <ServiceCard key={service.slug} service={service} />)}</div>
         <p className="section-link"><Link className="text-link" href="/services">Explore all services <span aria-hidden="true">→</span></Link></p>
-      </Section>
+      </Section>}
 
       <Section>
         <div className="section-heading-row">
-          <div><p className="eyebrow">Portfolio direction</p><h2>Featured project examples</h2></div>
+          <div><p className="eyebrow">Our work</p><h2>Featured projects</h2></div>
           <Link className="text-link" href="/projects">Explore our projects <span aria-hidden="true">→</span></Link>
         </div>
         {featuredProjects.length ? (
-          <><p className="section-intro">{usingIllustrativeFixtures ? "Illustrative layout examples for development review — not completed TORENOVATE work." : "Published TORENOVATE projects selected for the homepage."}</p><div className="card-grid project-grid">{featuredProjects.map((project) => <ProjectCard key={project.slug} project={project} />)}</div></>
+          <div className="card-grid project-grid">{featuredProjects.map((project) => <ProjectCard key={project.slug} project={project} />)}</div>
         ) : (
-          <div className="portfolio-empty"><h3>Project portfolio in preparation</h3><p>Verified TORENOVATE project photographs and descriptions will be published here after client approval.</p></div>
+          <div className="portfolio-empty"><h3>No projects to display yet</h3></div>
         )}
       </Section>
 
-      <Section tone="muted">
+      {values.length > 0 && <Section tone="muted">
         <div className="why-layout">
-          <div><p className="eyebrow">Why TORENOVATE</p><h2>A practical, project-led client experience.</h2><p className="temporary-note">Positioning statements below require client confirmation.</p></div>
+          <div><p className="eyebrow">{company?.workingApproach?.label ?? "Why TORENOVATE"}</p><h2>{company?.workingApproach?.title ?? "Our approach"}</h2></div>
           <div className="feature-grid feature-grid--compact">
-            <div><span className="feature-number">01</span><h3>One renovation conversation</h3><p>Plan the overall scope before breaking it into individual tasks.</p></div>
-            <div><span className="feature-number">02</span><h3>Clearer project path</h3><p>Use an understandable sequence from first discussion to handover.</p></div>
-            <div><span className="feature-number">03</span><h3>Built around the home</h3><p>Keep connected spaces, trades, and finishing decisions in view.</p></div>
+            {values.map((value, index) => <div key={index}><span className="feature-number">{String(index + 1).padStart(2, "0")}</span><h3>{value.title}</h3><p style={{ whiteSpace: "pre-line" }}>{value.text}</p></div>)}
           </div>
         </div>
-      </Section>
+      </Section>}
 
-      <Section>
-        <div className="section-heading-row"><div><p className="eyebrow">Trust &amp; credibility</p><h2>Evidence-led, with verification before launch.</h2></div></div>
-        <p className="section-intro">The client has identified the following credibility topics. Exact credentials, coverage, and supporting documentation remain pending.</p>
-        <TrustSignals signals={managed?.credibility} />
-      </Section>
+      {(company?.about?.credibilityText || company?.credibility?.length) ? <Section title={company?.about?.credibilityTitle ?? "Professional background"}>
+        {company?.about?.credibilityText && <p className="section-intro" style={{ whiteSpace: "pre-line" }}>{company.about.credibilityText}</p>}
+        <TrustSignals signals={company?.credibility} />
+      </Section> : null}
 
       <Section title="Customer reviews & recognition" tone="muted"><ReviewsRecognition reviews={managed?.reviews} awards={managed?.awards} profiles={managed?.profiles} /></Section>
 
-      <Section><WarrantySupport warranty={managed?.warranty} /></Section>
+      {company?.warranty?.text && <Section><WarrantySupport warranty={company.warranty} /></Section>}
 
-      <Section>
+      {steps.length > 0 && <Section>
         <div className="process-preview">
-          <div><p className="eyebrow">How we work</p><h2>A clear six-stage process.</h2><p className="lead">From Site Visit &amp; Consultation through project-specific Warranty &amp; Support.</p><Link className="text-link" href="/process">View our process <span aria-hidden="true">→</span></Link></div>
-          <ProcessSteps />
+          <div><p className="eyebrow">How we work</p><h2>{process?.headline || "Our project process"}</h2>{process?.intro && <p className="lead">{process.intro}</p>}<Link className="text-link" href="/process">View our process <span aria-hidden="true">→</span></Link></div>
+          <ProcessSteps steps={steps} />
         </div>
-      </Section>
+      </Section>}
 
       <CTASection title="Planning a residential renovation?" description="Tell us about the scope you are considering and begin with a project conversation." />
     </>

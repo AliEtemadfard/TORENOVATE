@@ -8,7 +8,7 @@ from sqlalchemy.pool import StaticPool
 from app.api.v1.endpoints import quotes
 from app.core.config import Settings, get_settings
 from app.db.base import Base
-from app.models.cms import QuoteRequest
+from app.models.cms import Project, QuoteRequest, Service
 
 
 @pytest.fixture
@@ -17,6 +17,14 @@ def quote_app():
         "sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool
     )
     Base.metadata.create_all(engine)
+    with Session(engine) as db:
+        service = Service(slug="kitchen-renovation", title="Kitchen Renovation", published=True)
+        db.add(
+            Project(
+                slug="sample-project", title="Test project", status="published", service=service
+            )
+        )
+        db.commit()
 
     def db_dep():
         with Session(engine) as session:
@@ -124,3 +132,35 @@ def test_quote_request_rate_limit(quote_app) -> None:
 
     assert first.status_code == 201
     assert second.status_code == 429
+
+
+def test_quote_context_tracks_current_publication_and_project_service(quote_app):
+    client, engine, _ = quote_app
+    with Session(engine) as db:
+        db.query(Project).one().status = "hidden"
+        db.commit()
+    assert client.post("/api/v1/quote-requests", json=valid_payload()).status_code == 422
+    with Session(engine) as db:
+        db.query(Project).one().status = "published"
+        db.query(Service).one().published = False
+        db.commit()
+    assert client.post("/api/v1/quote-requests", json=valid_payload(project="")).status_code == 422
+    with Session(engine) as db:
+        db.query(Service).one().published = True
+        db.commit()
+    assert (
+        client.post(
+            "/api/v1/quote-requests", json=valid_payload(service="basement-renovation")
+        ).status_code
+        == 422
+    )
+    accepted = client.post("/api/v1/quote-requests", json=valid_payload(service=""))
+    assert accepted.status_code == 201
+    with Session(engine) as db:
+        assert db.query(QuoteRequest).one().service_slug == "kitchen-renovation"
+        db.query(Project).one().status = "hidden"
+        db.commit()
+    assert (
+        client.post("/api/v1/quote-requests", json=valid_payload()).json()["requestId"]
+        == accepted.json()["requestId"]
+    )

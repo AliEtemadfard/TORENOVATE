@@ -11,8 +11,7 @@ export function ProjectBrowser({ projects, services, serviceSlug }: {
   if (!projects.length) {
     return (
       <div className="portfolio-empty">
-        <h3>Published projects will appear here</h3>
-        <p>The gallery is intentionally empty until genuine TORENOVATE project photographs and descriptions are approved.</p>
+        <h3>No projects to display yet</h3>
       </div>
     );
   }
@@ -39,7 +38,7 @@ export function ProjectBrowser({ projects, services, serviceSlug }: {
       {shownProjects.length ? (
         <div className="project-portfolio-grid">{shownProjects.map((project) => <ProjectCard key={project.slug} project={project} />)}</div>
       ) : (
-        <div className="context-note"><p>Project examples for this service will be added here.</p><Link href="/projects">Browse all projects</Link></div>
+        <div className="context-note"><p>No projects to display for this service yet.</p><Link href="/projects">Browse all projects</Link></div>
       )}
     </>
   );

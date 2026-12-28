@@ -30,6 +30,7 @@ export default async function AboutPage() {
       <PageHero eyebrow={copy?.heroLabel ?? "About TORENOVATE"} title={content?.headline || "About TORENOVATE"}>
         <p className="lead">{content?.intro ?? "Learn about our approach to residential renovation."}</p>
       </PageHero>
+      {content?.body && <Section><p className="lead" style={{ whiteSpace: "pre-line" }}>{content.body}</p></Section>}
       {managed?.nameRoots?.text && <Section>
         <div className="about-intro">
           <div><p className="eyebrow">{copy?.storyLabel ?? "Company background"}</p><h2>{managed.nameRoots.title ?? "Our company"}</h2></div>
@@ -54,15 +55,15 @@ export default async function AboutPage() {
       </Section> : null}
       <Section title={copy?.reviewsTitle ?? "Reviews & recognition"}><ReviewsRecognition reviews={recognition?.reviews} awards={recognition?.awards} profiles={recognition?.profiles} /></Section>
       {managed?.warranty?.text && <Section tone="muted"><WarrantySupport warranty={{ title: managed.warranty.title || "Warranty & support", text: managed.warranty.text }} /></Section>}
-      <Section title={copy?.projectsTitle ?? "Selected project examples"} tone="muted">
+      <Section title={copy?.projectsTitle ?? "Selected projects"} tone="muted">
         {featuredProjects.length ? (
           <div className="card-grid">{featuredProjects.map((project) => <ProjectCard key={project.slug} project={project} />)}</div>
         ) : (
-          <div className="portfolio-empty"><h3>{copy?.projectsEmptyTitle ?? "Project portfolio in preparation"}</h3><p>{copy?.projectsEmptyText ?? "Published featured projects appear here when available."}</p></div>
+          <div className="portfolio-empty"><h3>{copy?.projectsEmptyTitle ?? "No projects to display yet"}</h3><p>{copy?.projectsEmptyText ?? ""}</p></div>
         )}
-        {copy?.projectsLinkText !== "" && <p className="section-link"><Link className="text-link" href="/projects">{copy?.projectsLinkText ?? "View all project examples"} <span aria-hidden="true">→</span></Link></p>}
+        {copy?.projectsLinkText !== "" && <p className="section-link"><Link className="text-link" href="/projects">{copy?.projectsLinkText ?? "View all projects"} <span aria-hidden="true">→</span></Link></p>}
       </Section>
-      <CTASection title={copy?.ctaTitle ?? "Discuss your renovation"} description={copy?.ctaText ?? "Tell us what you are planning for your home."} label={copy?.ctaLabel || "Request a Quote"} />
+      <CTASection title={copy?.ctaTitle ?? "Discuss your renovation"} description={copy?.ctaText ?? "Tell us what you are planning for your home."} label={copy?.ctaLabel ?? "Request a Quote"} />
     </>
   );
 }

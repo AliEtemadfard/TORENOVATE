@@ -5,6 +5,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 class AboutFields(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True)
+    body: str = Field("", max_length=12000, title="Additional Page Text")
 
     headline: str = Field("About TORENOVATE", max_length=300, title="Main Heading")
     intro: str = Field(
@@ -63,20 +64,20 @@ class AboutFields(BaseModel):
         description="Optional. Only enter approved terms; leave empty to hide this panel.",
     )
     projects_title: str = Field(
-        "Selected project examples", max_length=300, title="Featured Projects Heading"
+        "Selected projects", max_length=300, title="Featured Projects Heading"
     )
     projects_empty_title: str = Field(
-        "Project portfolio in preparation",
+        "No projects to display yet",
         max_length=300,
         title="Heading When No Featured Projects Are Available",
     )
     projects_empty_text: str = Field(
-        "Published featured projects appear here when available.",
+        "",
         max_length=2000,
         title="Description When No Featured Projects Are Available",
     )
     projects_link_text: str = Field(
-        "View all project examples", max_length=160, title="Portfolio Link Text"
+        "View all projects", max_length=160, title="Portfolio Link Text"
     )
     cta_title: str = Field("Discuss your renovation", max_length=300, title="Closing Heading")
     cta_text: str = Field(

@@ -1,31 +1,45 @@
 import type { Metadata } from "next";
+import Link from "next/link";
+
 import { pageMetadata } from "@/lib/seo";
 import { PageHero, Section } from "@/components/ui";
+import { getPageContent } from "@/lib/content";
+
+const privacySummary = "How TORENOVATE collects, uses and protects information submitted through torenovate.ca.";
 
 export async function generateMetadata(): Promise<Metadata> {
-  return pageMetadata("/privacy", "Privacy Policy",
-    "TORENOVATE privacy information.", null, true);
+  return pageMetadata("/privacy", "Privacy Policy", privacySummary, await getPageContent("privacy"), true);
 }
 
-export default function PrivacyPage() {
+export default async function PrivacyPage() {
+  const content = await getPageContent("privacy");
   return <>
-    <PageHero title="Privacy Notice">
-      <p className="lead">How information submitted through this website is handled.</p>
-      <p className="temporary-note">Final legal wording, business contact details, retention period, and effective date require client approval before launch.</p>
+    <PageHero title={content?.headline?.trim() || "Privacy Policy"}>
+      <p className="lead">{content?.intro?.trim() || privacySummary}</p>
     </PageHero>
-    <Section title="Quote requests">
-      <div className="content-measure">
-        <p>The quote form may collect your name, email address, phone number, project location, timing, budget range, and project description. TORENOVATE uses this information to review and respond to your renovation inquiry.</p>
-        <p>Requests are stored in the private owner administration system. They are not available through a public read API. This website does not currently provide customer accounts, marketing subscriptions, online payments, or a CRM.</p>
-        <p>Do not submit confidential documents or sensitive personal information in the project-description field.</p>
-      </div>
-    </Section>
-    <Section title="Access, retention, and questions" tone="muted">
-      <div className="content-measure">
-        <p>Access is limited to the configured site administrator. Production hosting, backups, and service providers may process stored data only as required to operate the website.</p>
-        <p>The approved retention and deletion procedure, privacy contact, hosting providers, cookie statement, and any legally required notices must be added before public launch.</p>
-        <p className="temporary-note">(Client confirmation required)</p>
-      </div>
-    </Section>
+    {content?.body?.trim() ? (
+      <Section><div className="content-measure" style={{ whiteSpace: "pre-line" }}>{content.body}</div></Section>
+    ) : (
+      <>
+        <Section title="Information you provide">
+          <div className="content-measure">
+            <p>The inquiry form asks for your name, email address and a description of your request. For renovation inquiries, you can also provide a phone number, project location, service, timing and budget range. If you open the form from a project page, the form may include a reference to that project.</p>
+            <p>Share only the information needed for your inquiry. A city or neighbourhood is enough for an initial quote request. Please leave out payment details, government identification and sensitive documents.</p>
+          </div>
+        </Section>
+        <Section title="How we use and protect information" tone="muted">
+          <div className="content-measure">
+            <p>TORENOVATE uses inquiry details to review your request, contact you, and discuss the scope, timing or pricing of a proposed project. Requests are stored in a private administration system with access restricted to authorized users.</p>
+            <p>Hosting and backup providers may process information to operate and protect the site. We may also disclose information when required by law. Technical information, such as an IP address, may be processed to protect the site and limit abusive submissions. The administration area uses a session cookie to keep authorized users signed in.</p>
+          </div>
+        </Section>
+        <Section title="Retention and privacy requests">
+          <div className="content-measure">
+            <p>We keep personal information as needed to respond to your inquiry, maintain records related to any resulting project, and meet applicable legal obligations.</p>
+            <p>To ask about our privacy practices, request access to or correction of your information, or raise a concern, use the <Link href="/contact">contact form</Link>. Write “Privacy request” in the description and include an email address where we can reply. We may ask for information to verify your identity before providing access or making changes.</p>
+          </div>
+        </Section>
+      </>
+    )}
   </>;
 }

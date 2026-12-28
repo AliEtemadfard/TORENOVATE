@@ -42,6 +42,9 @@ class HomepageFields(BaseModel):
     link_url: str = Field(max_length=2000)
     googleReviews: str = Field(default="", max_length=2000)
     homeStars: str = Field(default="", max_length=2000)
+    body: str = Field(default="", max_length=12000)
+    seo_title: str = Field(default="", max_length=250)
+    seo_description: str = Field(default="", max_length=2000)
 
     @field_validator("link_url")
     @classmethod
@@ -69,4 +72,17 @@ class HomepageReview(BaseModel):
     @field_validator("href")
     @classmethod
     def original_url(cls, value: str) -> str:
+        return safe_link(value)
+
+
+class HomepageAward(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True, extra="allow")
+    title: str = Field(min_length=1, max_length=300)
+    text: str = Field(default="", max_length=6000)
+    href: str = Field(default="", max_length=2000)
+    approved: bool = Field(default=False, strict=True)
+
+    @field_validator("href")
+    @classmethod
+    def award_url(cls, value: str) -> str:
         return safe_link(value)

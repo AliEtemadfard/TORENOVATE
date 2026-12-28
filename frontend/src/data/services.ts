@@ -15,7 +15,7 @@ export const services: Service[] = [
     ],
     expectations: ["A documented project scope", "Transparent coordination of specialist trades", "Clear project-stage communication", "A final walkthrough and handover discussion"],
     image: "/images/illustrative-general-contracting.png",
-    imageAlt: "Illustrative residential renovation project planning during construction",
+    imageAlt: "Residential renovation project planning during construction",
     primary: true,
   },
   {
@@ -27,7 +27,7 @@ export const services: Service[] = [
     capabilities: ["Family and recreation rooms", "Home offices", "Guest spaces", "Multi-purpose lower levels"],
     expectations: ["Scope discussion based on existing conditions", "Sequenced trade coordination", "Finish and layout decisions documented before construction", "Final walkthrough"],
     image: "/images/illustrative-basement.png",
-    imageAlt: "Illustrative finished basement family room",
+    imageAlt: "Finished basement family room",
   },
   {
     slug: "kitchen-renovation",
@@ -38,7 +38,7 @@ export const services: Service[] = [
     capabilities: ["Full kitchen renovations", "Main-floor kitchen updates", "Open-plan reconfiguration", "Cabinet and surface coordination"],
     expectations: ["A defined kitchen scope", "Coordination around lead-time items", "Trade sequencing", "Installation and finish review"],
     image: "/images/illustrative-kitchen.png",
-    imageAlt: "Illustrative contemporary residential kitchen renovation",
+    imageAlt: "Contemporary residential kitchen renovation",
   },
   {
     slug: "bathroom-renovation",
@@ -49,7 +49,7 @@ export const services: Service[] = [
     capabilities: ["Primary bathrooms", "Ensuites", "Powder rooms", "Basement bathrooms"],
     expectations: ["Scope and fixture planning", "Trade sequencing", "Waterproofing and finish coordination", "Final review"],
     image: "/images/illustrative-ensuite.png",
-    imageAlt: "Illustrative finished ensuite bathroom renovation",
+    imageAlt: "Finished ensuite bathroom renovation",
   },
   {
     slug: "exterior-decks",
@@ -60,6 +60,6 @@ export const services: Service[] = [
     capabilities: ["New residential decks", "Deck replacements", "Outdoor living areas", "Exterior carpentry and entry updates"],
     expectations: ["Existing-condition review", "Documented material and scope decisions", "Coordinated construction sequence", "Final walkthrough"],
     image: "/images/illustrative-decks-exterior.png",
-    imageAlt: "Illustrative residential wood deck and exterior renovation",
+    imageAlt: "Residential wood deck and exterior renovation",
   },
 ];

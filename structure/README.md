@@ -1,5 +1,10 @@
 # TORENOVATE Homepage Structure and Editing Guide
 
+**Current editing behavior:** see [the December 2026 content map](../docs/CONTENT_MANAGEMENT.md).
+The detailed layout snapshot below dates from November. Its old fallback,
+image-notice, Home SEO, shared warranty, and process-editing descriptions have
+been superseded by that map and the current owner guides.
+
 Source review date: **15 November 2026**. Page covered: **Home (`/`)**, including
 its shared header, footer, responsive behavior, links, and search metadata.
 
@@ -58,7 +63,7 @@ local value is `http://127.0.0.1:8000/api/v1`.
 | `CMS_API_URL` is configured | Next.js reads `/services`, `/projects`, and `/pages/home` from that API |
 | `CMS_API_URL` is absent/empty | Services and projects come from `frontend/src/data`; Home copy and trust/warranty sections use frontend defaults; reviews/profile links stay empty; CMS edits have no effect |
 | Home record is missing or unpublished and its endpoint returns 404 | The page still renders with default hero, introduction, and trust/warranty content, without fallback reviews or profile links |
-| Services API succeeds but some canonical services or their content are missing | Frontend defaults fill the five canonical service slots and specified empty fields |
+| Services API succeeds but records or fields are missing | CMS values remain authoritative; unpublished services and cleared optional content stay absent |
 | Projects API succeeds with no eligible projects | The featured section shows its portfolio-in-preparation message; demo projects are not substituted |
 | A configured CMS request fails with a network error or an unexpected non-success response | Rendering can fail and use the public error screen; this is not an automatic switch to demo mode |
 
@@ -78,11 +83,11 @@ The current order is fixed in the homepage component:
 | 3 | Company introduction | Explain the overall general-contracting approach | Homepage editor for all specified text and link fields |
 | 4 | Services | Display five connected service cards | CMS card copy; fixed taxonomy/order/layout in source |
 | 5 | Featured projects | Show up to three selected published projects | CMS projects/photos; selection limit and section copy in source |
-| 6 | Why TORENOVATE | Three positioning statements | Source |
+| 6 | Why TORENOVATE | Company values | About Page Management, shared with About |
 | 7 | Trust and credibility | Technical background, insurance, WSIB, completed-work evidence | CMS approved entries or frontend defaults |
 | 8 | Customer reviews and recognition | Review quotations, review-profile links, optional award | Homepage editor for approved reviews and optional profile URLs; existing approved award data is preserved |
-| 9 | Warranty and support | Workmanship warranty wording | CMS or frontend defaults |
-| 10 | Process preview | Numbered six-stage working process | Source on Home |
+| 9 | Warranty and support | Workmanship warranty wording | About Page Management, shared with About and Process |
+| 10 | Process preview | Ordered working process | Page Contents: process, shared with Process |
 | 11 | Closing call to action | Invite a renovation inquiry | Source |
 | 12 | Footer | Brand description, company/service/portfolio/legal links | CMS service names; other items require source/assets |
 
@@ -786,7 +791,7 @@ more than Home; check their other consumers before editing them.
 | [UI components](../frontend/src/components/ui.tsx) | Section, service/project cards, process list, closing CTA |
 | [Trust components](../frontend/src/components/trust-sections.tsx) | Trust cards, reviews, first award, profile links, warranty rendering |
 | [Content access](../frontend/src/lib/content.ts) | CMS reads, types, canonical service merge/fallbacks |
-| [Trust defaults](../frontend/src/lib/trust.ts) | Provisional credibility/warranty defaults; historical review/profile data no longer used as fallback |
+| [Current content map](../docs/CONTENT_MANAGEMENT.md) | Shared company, review, warranty, process, and publication sources; provisional trust defaults have been removed |
 | [Process defaults](../frontend/src/lib/process.ts) | Six-stage titles, summaries, details |
 | [Project adapter](../frontend/src/lib/projects.ts) | Image normalization/order and cover selection |
 | [Service defaults](../frontend/src/data/services.ts) | Five canonical service definitions/default copy |

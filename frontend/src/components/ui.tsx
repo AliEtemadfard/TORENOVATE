@@ -26,15 +26,16 @@ export function Section({ title, children, tone = "default" }: { title?: string;
 }
 
 export function CTASection({ title, description, href = "/contact", label = "Request a Quote" }: { title: string; description: string; href?: string; label?: string }) {
-  return <section className="section section--dark"><div className="container cta"><div><h2>{title}</h2><p>{description}</p></div><Link className="button button--light" href={href}>{label}</Link></div></section>;
+  if (!title && !description && !label) return null;
+  return <section className="section section--dark"><div className="container cta"><div>{title && <h2>{title}</h2>}{description && <p>{description}</p>}</div>{label && <Link className="button button--light" href={href}>{label}</Link>}</div></section>;
 }
 
 export function PlaceholderImage({ label, tall = false }: { label: string; tall?: boolean }) {
-  return <div className={tall ? "placeholder-image placeholder-image--tall" : "placeholder-image"} role="img" aria-label={`${label} placeholder`}>{label} placeholder</div>;
+  return <div className={tall ? "placeholder-image placeholder-image--tall" : "placeholder-image"} role="img" aria-label={`${label}: photo unavailable`}>Photo unavailable</div>;
 }
 
 export function ServiceCard({ service }: { service: Service }) {
-  return <article className={service.primary ? "card service-card service-card--primary" : "card service-card"}><p className="eyebrow">{service.primary ? "Primary service" : "Service"}</p><h3><Link href={`/services/${service.slug}`}>{service.title} <span aria-hidden="true">→</span></Link></h3><p>{service.shortDescription}</p></article>;
+  return <article className={service.primary ? "card service-card service-card--primary" : "card service-card"}><p className="eyebrow">{service.primary ? "Primary service" : "Service"}</p><h3><Link href={`/services/${service.slug}`}>{service.title} <span aria-hidden="true">→</span></Link></h3>{service.shortDescription && <p>{service.shortDescription}</p>}</article>;
 }
 
 export function ProjectCard({
@@ -43,7 +44,6 @@ export function ProjectCard({
   project: NormalizedProject;
 }) {
   const cover = selectProjectCover(project);
-  const illustrative = project.images.some((image) => image.illustrative);
 
   return (
     <article className="card project-card">
@@ -54,7 +54,7 @@ export function ProjectCard({
           <PlaceholderImage label={`${project.title} cover image`} />
         )}
       </Link>
-      <p className="eyebrow">{illustrative ? "Illustrative example" : "Project"} · {project.serviceTitle}</p>
+      <p className="eyebrow">Project · {project.serviceTitle}</p>
       <h3><Link href={`/projects/${project.slug}`}>{project.title} <span aria-hidden="true">→</span></Link></h3>
       {project.location && <p className="project-location">{project.location}</p>}
       <p>{project.summary}</p>

@@ -42,6 +42,12 @@ Frontend:
 | `SITE_URL` | Exact approved public HTTPS origin, with no path |
 | `SITE_INDEXABLE` | Keep `false` through review; set `true` only at approved launch |
 | `SEO_SERVICE_AREA` | Optional approved regional phrase; leave blank if unconfirmed |
+| `GOOGLE_SITE_VERIFICATION` | Optional Search Console HTML token for a URL-prefix property; omit for DNS verification |
+
+For the prepared `torenovate.ca` indexing environment, rebuild/restart sequence,
+canonical-host proxy example, and Search Console verification, follow
+[INDEXING_DEPLOYMENT.md](INDEXING_DEPLOYMENT.md). Run its read-only HTTP check after
+deployment; changing this repository does not enable indexing on the live server.
 
 Never commit `.env` files, database credentials, password hashes, or session
 secrets. Store production secrets in the hosting platform's secret manager. Keep

@@ -140,10 +140,20 @@ existing `?category=...` links still filter by service.
 
 Migration `20261107_05_canonical_services` safely publishes the five approved
 service records, fills only blank service copy, preserves existing non-empty CMS
-copy, and adds editable grouped scope sections for General Contracting. The
-frontend also supplies the same canonical service defaults when a CMS response is
-temporarily empty, so navigation, detail routes, the footer, and quote selector do
-not collapse.
+copy, and adds editable grouped scope sections for General Contracting. In CMS
+mode, the published records are now authoritative: unpublishing a service removes
+it from every list, quote selector, relationship, and sitemap, and its route returns
+404. Clearing optional copy or imagery never restores fixture content. Service and
+project URL slugs are fixed after creation to preserve links; their titles remain
+editable. Fixture data is used only when `CMS_API_URL` is absent.
+
+See [the current content management map](docs/CONTENT_MANAGEMENT.md) for all shared
+sources and update behavior. Home SEO/body/awards are editable in Homepage;
+company values/background and warranty are shared from About; Home uses the
+Process page's stages. Page Contents edits body and metadata on Services, Projects,
+Process, Contact, and Privacy. Image sample notices are no longer public.
+The Privacy page includes a default policy for site inquiries. A published
+Privacy record with a body replaces that policy through the CMS.
 
 Quote inquiries appear in the authenticated **Quote Request** administration
 view. Only their review status is editable. The public API exposes a validated
@@ -198,5 +208,13 @@ npm run check:routes
 See [docs/architecture.md](docs/architecture.md) for boundaries and decisions.
 See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) for the provider-independent deployment,
 backup, migration, and verification runbook.
+See [docs/INDEXING_DEPLOYMENT.md](docs/INDEXING_DEPLOYMENT.md) for the prepared
+`torenovate.ca` indexing configuration, Search Console setup, and read-only launch
+checks. Development stays noindex. On the production server, use
+`frontend/.env.production.example` as the reviewed launch template. Enable
+`SITE_INDEXABLE=true` with the HTTPS public origin and CMS API, then rebuild and
+restart the frontend. The portfolio joins the sitemap when a project is
+published. Run `npm run test:indexing` for the configuration checks and
+`npm run check:indexing -- https://torenovate.ca --expect=enabled` after deployment.
 See [docs/foundation-review.md](docs/foundation-review.md) for this review's
 findings, completed fixes, and decisions needed before production functionality.

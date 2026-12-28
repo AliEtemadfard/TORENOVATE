@@ -1,6 +1,7 @@
 """Actual owner forms, media authorization, and public homepage contract."""
 
 import io
+import json
 import re
 from html import unescape
 
@@ -17,7 +18,7 @@ from app.admin.setup import configure_admin
 from app.api.v1.endpoints.content import router, session_dep
 from app.core.config import Settings, get_settings
 from app.db.base import Base
-from app.models.cms import PageContent
+from app.models.cms import PageContent, Project, Service
 
 
 @pytest.fixture
@@ -344,3 +345,197 @@ def test_invalid_upload_and_review_rejected_without_saving(homepage_client):
     add_review(data, "new-invalid", approved=True, rating="6", href="javascript:alert(1)")
     assert save(client, data).status_code == 422
     assert client.get("/api/v1/pages/home").status_code == 404
+
+
+def test_home_body_seo_awards_edit_and_clear(homepage_client):
+    client, _, _ = homepage_client
+    login(client)
+    awards = [
+        {"title": "First", "approved": True},
+        {"title": "Second", "approved": True},
+        {"title": "Private", "approved": False},
+    ]
+    assert (
+        save(
+            client,
+            body="Owner body",
+            seo_title="Owner SEO",
+            seo_description="Owner search text",
+            awards_json=json.dumps(awards),
+        ).status_code
+        == 303
+    )
+    payload = public(client)
+    assert payload["body"] == "Owner body" and payload["seoTitle"] == "Owner SEO"
+    assert [item["title"] for item in payload["structuredData"]["awards"]] == ["First", "Second"]
+    assert save(client, intro="", body="", seo_title="", awards_json="[]").status_code == 303
+    assert public(client)["intro"] == "" and public(client)["body"] == ""
+    assert public(client)["structuredData"]["awards"] == []
+    assert form_values(client)["intro"] == ""
+
+
+def test_generic_page_key_and_sections_are_validated(homepage_client):
+    client, engine, _ = homepage_client
+    login(client)
+    client.get("/admin/page-content/create")
+    fields = {
+        "csrftoken": client.cookies["starlette_admin_csrftoken"],
+        "page_key": "process",
+        "headline": "Journey",
+        "intro": "Intro",
+        "body": "Body",
+        "seo_title": "",
+        "seo_description": "",
+        "published": "on",
+        "structured_data": json.dumps({"process": [{"title": "One"}, {"title": "Two"}]}),
+    }
+    response = client.post("/admin/page-content/create", data=fields, follow_redirects=False)
+    assert response.status_code == 303, response.text
+    page = client.get("/api/v1/pages/process").json()
+    assert len(page["structuredData"]["process"]) == 2
+    with Session(engine) as db:
+        page_id = db.scalar(select(PageContent.id).where(PageContent.page_key == "process"))
+    edit = f"/admin/page-content/edit?pk={page_id}"
+    client.get(edit)
+    fields["structured_data"] = '{"process":[]}'
+    assert client.post(edit, data=fields, follow_redirects=False).status_code == 303
+    assert client.get("/api/v1/pages/process").json()["structuredData"]["process"] == []
+    fields["page_key"] = "contact"
+    assert client.post(edit, data=fields).status_code == 422
+    fields["page_key"] = "process"
+    for structured in [
+        '{"process":[{}]}',
+        '{"warranty":{"text":"duplicate"}}',
+        '{"process":"bad"}',
+    ]:
+        fields["structured_data"] = structured
+        assert client.post(edit, data=fields).status_code == 422
+    fields["page_key"] = "unsupported-page"
+    assert client.post("/admin/page-content/create", data=fields).status_code == 422
+
+
+def test_canonical_service_slug_is_not_editable(homepage_client):
+    client, engine, _ = homepage_client
+    with Session(engine) as db:
+        service = Service(slug="kitchen-renovation", title="Kitchen", published=True)
+        db.add(service)
+        db.commit()
+        service_id = service.id
+    login(client)
+    edit = f"/admin/service/edit?pk={service_id}"
+    response = client.get(edit)
+    assert 'name="slug"' not in response.text
+    fields = {
+        "csrftoken": client.cookies["starlette_admin_csrftoken"],
+        "slug": "broken-slug",
+        "title": "Changed title",
+        "short_description": "",
+        "description": "",
+        "includes_text": "",
+        "capabilities_text": "",
+        "expectations_text": "",
+        "scope_groups": "[]",
+        "cover_image_alt": "",
+        "seo_title": "",
+        "seo_description": "",
+        "published": "on",
+    }
+    response = client.post(edit, data=fields, follow_redirects=False)
+    assert response.status_code == 303, response.text
+    assert client.get("/api/v1/services").json()[0]["slug"] == "kitchen-renovation"
+    assert client.get("/api/v1/services").json()[0]["title"] == "Changed title"
+
+    with Session(engine) as db:
+        project = Project(
+            slug="stable-project", title="Original title", service_id=service_id, status="published"
+        )
+        db.add(project)
+        db.commit()
+        project_id = project.id
+    edit = f"/admin/project/edit?pk={project_id}"
+    assert 'name="slug"' not in client.get(edit).text
+    fields = {
+        "csrftoken": client.cookies["starlette_admin_csrftoken"],
+        "title": "New project title",
+        "slug": "broken-project",
+        "service": str(service_id),
+        "location": "",
+        "summary": "",
+        "description": "",
+        "objectives_text": "",
+        "scope_text": "",
+        "details_text": "",
+        "gallery_layout": "final-only",
+        "status": "published",
+        "seo_title": "",
+        "seo_description": "",
+    }
+    response = client.post(edit, data=fields, follow_redirects=False)
+    assert response.status_code == 303, response.text
+    assert client.get("/api/v1/projects/stable-project").json()["title"] == "New project title"
+    assert client.get("/api/v1/projects/broken-project").status_code == 404
+
+
+def test_related_content_only_exposes_published_eligible_records(homepage_client):
+    client, engine, _ = homepage_client
+    with Session(engine) as db:
+        kitchen = Service(slug="kitchen-renovation", title="Kitchen", published=True)
+        basement = Service(slug="basement-renovation", title="Basement", published=True)
+        hidden_service = Service(
+            slug="bathroom-renovation", title="Private service", published=False
+        )
+        public = Project(
+            slug="cross-service", title="Cross service", service=basement, status="published"
+        )
+        private = Project(slug="private-related", title="Private", service=kitchen, status="draft")
+        private_service_project = Project(
+            slug="private-service",
+            title="Private service project",
+            service=hidden_service,
+            status="published",
+        )
+        source = Project(
+            slug="source",
+            title="Source",
+            service=kitchen,
+            status="published",
+            related_services=[basement, hidden_service],
+            related_projects=[public, private, private_service_project],
+        )
+        db.add(source)
+        db.commit()
+    payload = client.get("/api/v1/projects/source").json()
+    assert payload["relatedProjectSlugs"] == ["cross-service"]
+    assert payload["relatedServiceSlugs"] == ["basement-renovation"]
+
+
+def test_legacy_malformed_sections_are_safe_without_losing_unrelated_data(homepage_client):
+    client, engine, _ = homepage_client
+    with Session(engine) as db:
+        db.add(
+            PageContent(
+                page_key="process",
+                published=True,
+                structured_data={"process": [{}, {"title": "Kept"}], "custom": {"keep": 7}},
+            )
+        )
+        db.add(
+            PageContent(
+                page_key="about",
+                published=True,
+                structured_data={
+                    "warranty": {"title": {}, "text": []},
+                    "workingApproach": {"items": "invalid"},
+                    "awards": "invalid",
+                    "nameRoots": {"text": "Kept story", "extra": 7},
+                },
+            )
+        )
+        db.commit()
+    process = client.get("/api/v1/pages/process").json()["structuredData"]
+    assert [step["title"] for step in process["process"]] == ["Kept"]
+    assert process["custom"] == {"keep": 7}
+    about = client.get("/api/v1/pages/about").json()["structuredData"]
+    assert about["warranty"] == {"title": "", "text": ""}
+    assert about["workingApproach"]["items"] == [] and about["awards"] == []
+    assert about["nameRoots"]["extra"] == 7

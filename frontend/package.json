@@ -9,7 +9,10 @@
     "lint": "eslint .",
     "typecheck": "next typegen && tsc --noEmit",
     "check:routes": "node scripts/check-routes.mjs",
-    "check:cms": "node scripts/check-cms-integration.mjs"
+    "check:cms": "node scripts/check-cms-integration.mjs",
+    "test:indexing": "node --test scripts/test-indexing.mjs",
+    "test:content": "node --test scripts/test-content.mjs",
+    "check:indexing": "node scripts/check-indexing.mjs"
   },
   "engines": {
     "node": ">=20.9.0"

@@ -49,12 +49,28 @@ this module imports the mock service/project collections; interactive components
 receive the minimal props they need. Replace its source with FastAPI reads when
 the API contract is agreed. The TypeScript view types are not database schemas.
 
-Stage 2 keeps the five-service defaults in `src/data/services.ts`, the
-shared six-stage workflow in `src/lib/process.ts`, and provisional credibility
-copy in `src/lib/trust.ts`. `src/lib/content.ts` merges published CMS values onto
-those five approved defaults by slug, so a missing or partially empty CMS response
-cannot remove service navigation or routes. CMS values remain authoritative when
-present; this compatibility layer does not write to the database.
+`src/lib/content.ts` is the content access boundary. CMS mode reads only published
+services and projects and never merges fixture copy into missing or empty CMS
+fields. Without `CMS_API_URL`, local fixtures remain available for layout work.
+React request-scoped memoization shares API responses between metadata, page,
+footer, and other server components without caching them across requests. Editing
+published CMS content appears after refresh without a rebuild.
+
+Search indexing is an explicit release setting shared by page metadata,
+`robots.txt`, and `sitemap.xml` through `src/lib/indexing.ts`. Local and staging
+previews default to noindex. An enabled release fails configuration validation
+unless `SITE_URL` is a public HTTPS domain origin and `CMS_API_URL` is a valid
+versioned API URL. The sitemap uses raw published CMS services rather than the
+navigation fixtures and includes only published projects. The portfolio is
+indexable and listed in the sitemap once at least one project is published.
+Unpublished services return 404 and leave all public discovery paths.
+Filter/context URLs, Privacy, and not-found pages remain noindex. Public-page
+links remain followable on an enabled site. The homepage identifies the preferred
+site name with `WebSite` structured data. Robots excludes admin/tool/API routes while allowing published
+media. FastAPI adds `X-Robots-Tag: noindex, nofollow` to its responses except
+successful public image responses. These controls do not replace authentication
+or publication checks. Optional `GOOGLE_SITE_VERIFICATION` supports Search Console
+URL-prefix verification. See [the indexing deployment guide](INDEXING_DEPLOYMENT.md).
 
 Stage 3 adds a frontend-only project presentation adapter in `src/lib/projects.ts`.
 It converts the existing grouped CMS image arrays or the newer unified fixture image
@@ -100,22 +116,28 @@ images, so changing the backend host does not require a Next image-host allowlis
 Local illustrative service assets continue using the normal Next image loader.
 CMS fetches
 remain uncached so normal content edits appear after refresh without rebuilding.
-The default hero always retains its illustrative notice; custom images show it
-unless explicitly marked approved real photography. Reviews and profile links
+Public image sample notices have been removed from the hero, services, project
+cards, cover, gallery, and legacy boilerplate captions. Provenance flags remain
+administrative metadata. Owner-written captions remain visible. Reviews and profile links
 have no hardcoded fallback, including when Home is missing/unpublished or in
 fixture mode. About reads the published Home record for its entire Reviews &
 recognition section, sharing reviews, order/approval, profile links, and awards.
 Home is the single source and Homepage is the editing entry point; legacy About
 review/profile/award keys are retained in storage but ignored by this section.
-About's other content still comes from its own record. Credibility, warranty,
-services, projects, navigation, and Home metadata behavior remain otherwise
-unchanged. See [the owner guide](../structure/OWNER_GUIDE.md).
+About is the source for company values and professional background on Home, and
+for warranty on Home, About, and Process. Empty or unpublished About content does
+not restore unverified default promises. Home reads the same Process stages as
+the Process page, including arbitrary supported counts and an explicitly empty
+list. Contact details are shared by Contact and every footer. Home SEO/body are
+now wired to its editor; Services/Projects/Process/Contact/Privacy display their
+published PageContent fields. See [the content map](CONTENT_MANAGEMENT.md).
 
 About's own text is managed through the authenticated **About Page Management**
 view at `/admin/about-page`. It reuses `PageContent(page_key="about")`, the existing
 headline/intro/SEO columns, and JSON groups for copy, name/story, positioning,
 mission, three working-approach/value cards, and warranty. The form merges only
-its known fields and preserves body/unrelated data and legacy approved cards.
+its known fields and preserves unrelated data and legacy approved cards. Body is
+an explicitly editable plain-text field.
 Normal input fields have backend length validation, CSRF protection, explicit
 publication actions, and the same content-version/row-lock safeguards as Home.
 The generic Page Content form excludes/protects both dedicated records.

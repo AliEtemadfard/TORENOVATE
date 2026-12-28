@@ -1,6 +1,5 @@
 import Link from "next/link";
 
-import { clientConfirmation, trustSignals, warrantyCopy } from "@/lib/trust";
 import { safeContentLink } from "@/lib/links";
 import type { ManagedAward, ManagedCredibility, ManagedProfileLinks, ManagedReview, ManagedWarranty } from "@/lib/content";
 
@@ -14,9 +13,8 @@ export type Review = {
 };
 
 export function TrustSignals({ signals }: { signals?: ManagedCredibility[] }) {
-  const items = signals?.length
-    ? signals.map((signal) => ({ title: signal.title, description: signal.text }))
-    : trustSignals;
+  const items = (signals ?? []).filter((signal) => signal.approved === true)
+    .map((signal) => ({ title: signal.title, description: signal.text }));
   return (
     <div className="trust-grid">
       {items.map((signal, index) => (
@@ -24,7 +22,6 @@ export function TrustSignals({ signals }: { signals?: ManagedCredibility[] }) {
           <span className="feature-number">{String(index + 1).padStart(2, "0")}</span>
           <h3>{signal.title}</h3>
           <p>{signal.description}</p>
-          {!signals?.length && <p className="temporary-note">{clientConfirmation}</p>}
         </article>
       ))}
     </div>
@@ -41,13 +38,13 @@ export function ReviewsRecognition({
   profiles?: ManagedProfileLinks;
 }) {
   const publishedReviews = reviews.filter((review) => "approved" in review && review.approved === true);
-  const award = awards[0];
+  const publishedAwards = awards.filter((award) => award.approved === true);
   const profileLinks = {
     googleReviews: safeContentLink(profiles?.googleReviews),
     homeStars: safeContentLink(profiles?.homeStars),
   };
   return (
-    <div className={award ? "recognition-layout" : "recognition-layout recognition-layout--single"}>
+    <div className={publishedAwards.length ? "recognition-layout" : "recognition-layout recognition-layout--single"}>
       <section className="recognition-panel" aria-labelledby="reviews-title">
         <p className="eyebrow">Customer reviews</p>
         <h3 id="reviews-title">Verified customer feedback.</h3>
@@ -69,29 +66,30 @@ export function ReviewsRecognition({
           {profileLinks.homeStars && <Link href={profileLinks.homeStars} target="_blank" rel="noopener noreferrer" aria-label="View TORENOVATE on HomeStars (opens in a new tab)">HomeStars profile</Link>}
         </div>
       </section>
-      {award ? (
-        <section className="recognition-panel" aria-labelledby="recognition-title">
+      {publishedAwards.map((award, index) => (
+        <section className="recognition-panel" key={`${award.title}-${index}`} aria-labelledby={`recognition-title-${index}`}>
           <p className="eyebrow">HomeStars recognition</p>
-          <h3 id="recognition-title">{award.title}</h3>
+          <h3 id={`recognition-title-${index}`}>{award.title}</h3>
           <p>{award.text}</p>
-          {award.href ? (
-            <p><Link href={award.href} target="_blank" rel="noopener noreferrer">Official award information</Link></p>
+          {safeContentLink(award.href) ? (
+            <p><Link href={safeContentLink(award.href)!} target="_blank" rel="noopener noreferrer">Official award information</Link></p>
           ) : null}
         </section>
-      ) : null}
+      ))}
     </div>
   );
 }
 
 export function WarrantySupport({ warranty }: { warranty?: ManagedWarranty }) {
+  if (!warranty?.text) return null;
   return (
     <aside className="warranty-panel" aria-labelledby="warranty-title">
       <div>
         <p className="eyebrow">Warranty &amp; support</p>
-        <h3 id="warranty-title">{warranty?.title || warrantyCopy.title}</h3>
+        <h3 id="warranty-title">{warranty.title || "Warranty & support"}</h3>
       </div>
       <div>
-        <p>{warranty?.text || warrantyCopy.description}</p>
+        <p style={{ whiteSpace: "pre-line" }}>{warranty.text}</p>
       </div>
     </aside>
   );

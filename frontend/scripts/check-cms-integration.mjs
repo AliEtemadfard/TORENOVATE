@@ -28,7 +28,7 @@ const canonical = [
   "exterior-decks",
 ];
 const services = await json("services");
-assert.deepEqual(services.map((item) => item.slug).sort(), canonical.toSorted());
+assert.deepEqual(services.map((item) => item.slug).sort(), [...canonical].sort());
 assert(services.every((item) => item.description.includes("CMS Stage 5 integration marker")));
 
 const projects = await json("projects");
@@ -59,7 +59,7 @@ for (const project of projects) {
   const detail = await html(`/projects/${project.slug}`);
   assert(detail.includes(`data-gallery-layout="${project.galleryLayout}"`));
   assert(detail.includes("width=\"640\""));
-  assert(detail.includes("Illustrative gallery preview"));
+  assert(!detail.includes("Illustrative gallery preview"), "Image sample notices are removed");
 }
 
 const processPage = await html("/process");

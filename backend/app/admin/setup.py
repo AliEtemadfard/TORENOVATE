@@ -5,6 +5,8 @@ from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.responses import RedirectResponse
+from pydantic import ValidationError
+from sqlalchemy.orm import Session
 from starlette.exceptions import HTTPException
 from starlette.middleware.sessions import SessionMiddleware
 from starlette.requests import Request
@@ -35,6 +37,7 @@ from app.models.cms import (
     QuoteRequest,
     Service,
 )
+from app.schemas.page import PAGE_KEYS, validate_page_sections
 from app.services.media import MAX_UPLOAD_BYTES, OptimizedImageStorage
 
 
@@ -95,7 +98,7 @@ class ServiceView(PrimaryTaxonomyView):
         return False
 
     exclude_fields_from_create = ["id"]
-    exclude_fields_from_edit = ["id"]
+    exclude_fields_from_edit = ["id", "slug"]
     page_size = 25
 
 
@@ -143,7 +146,7 @@ class ProjectView(TitledModelView):
     ]
     searchable_fields = ["title", "slug", "location"]
     exclude_fields_from_create = ["id"]
-    exclude_fields_from_edit = ["id"]
+    exclude_fields_from_edit = ["id", "slug"]
     page_size = 25
 
     @row_action(
@@ -182,10 +185,11 @@ class PageContentView(ModelView):
             "structured_data",
             label="Structured sections (approved content only)",
             help_text=(
-                "Use structured keys such as process, contact, credibility, reviews, awards, "
-                "and warranty. Review, award, and credibility entries require approved=true "
-                "before the public API returns them. Home and About share reviews, review "
-                "profile links, and recognition from Homepage; manage that shared content there."
+                'For process use {"process":[{"title":"...","summary":"...","detail":"..."}]}. '
+                'For contact use {"contact":{"email":"...","phone":"...",'
+                '"address":"...","hours":"..."}}. '
+                "Reviews, profile links, and awards are managed in Homepage; shared warranty, "
+                "values, and professional background are managed in About Page Management."
             ),
         ),
         *seo_override_fields(),
@@ -208,6 +212,22 @@ class PageContentView(ModelView):
         if key in {"home", "about"}:
             editor = "Homepage" if key == "home" else "About Page Management"
             raise FormValidationError({"page_key": f"Use {editor} in the menu to edit this page."})
+        if key not in PAGE_KEYS:
+            raise FormValidationError(
+                {"page_key": "Use services, projects, process, contact, or privacy."}
+            )
+        data["page_key"] = key
+        if request.state.action == RequestAction.EDIT:
+            with Session(get_engine()) as db:
+                previous = db.get(PageContent, request.query_params.get("pk"))
+                if previous is not None and previous.page_key != key:
+                    raise FormValidationError(
+                        {"page_key": "The page key cannot be changed after creation."}
+                    )
+        try:
+            data["structured_data"] = validate_page_sections(key, data.get("structured_data") or {})
+        except (ValueError, ValidationError) as exc:
+            raise FormValidationError({"structured_data": str(exc)}) from exc
 
     async def find_by_pk(self, request: Request, pk, **kwargs):
         page = await super().find_by_pk(request, pk, **kwargs)

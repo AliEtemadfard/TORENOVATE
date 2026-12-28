@@ -5,7 +5,7 @@ import { notFound } from "next/navigation";
 
 import { ProjectGallery } from "@/components/project-gallery";
 import { Breadcrumbs, CTASection, PlaceholderImage, ProjectCard, Section } from "@/components/ui";
-import { getProject, getProjectsForService, getService } from "@/lib/content";
+import { getProject, getProjects, getService, getServices } from "@/lib/content";
 import { quoteHref } from "@/lib/navigation";
 import { selectProjectCover } from "@/lib/projects";
 import { projectMetadata } from "@/lib/seo";
@@ -23,12 +23,13 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
   if (!project) notFound();
 
   const service = await getService(project.serviceSlug);
-  const serviceProjects = (await getProjectsForService(project.serviceSlug)).filter((item) => item.slug !== project.slug);
-  const relatedProjects = project.relatedProjectSlugs?.length
-    ? serviceProjects.filter((item) => project.relatedProjectSlugs?.includes(item.slug)).slice(0, 3)
+  const allProjects = (await getProjects()).filter((item) => item.slug !== project.slug);
+  const serviceProjects = allProjects.filter((item) => item.serviceSlug === project.serviceSlug);
+  const relatedProjects = Array.isArray(project.relatedProjectSlugs)
+    ? project.relatedProjectSlugs.flatMap((slug) => allProjects.filter((item) => item.slug === slug)).slice(0, 3)
     : serviceProjects.slice(0, 3);
+  const relatedServices = (await getServices()).filter((item) => item.slug !== project.serviceSlug && project.relatedServiceSlugs?.includes(item.slug));
   const cover = selectProjectCover(project);
-  const illustrative = project.images.some((image) => image.illustrative);
 
   return (
     <>
@@ -50,7 +51,6 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
             ) : (
               <PlaceholderImage label={`${project.title} cover image`} tall />
             )}
-            {illustrative && <figcaption>Illustrative preview - approved TORENOVATE project photography required.</figcaption>}
           </figure>
         </div>
       </section>
@@ -79,16 +79,18 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
         </Section>
       )}
 
+      {!!project.details?.length && <Section title="Additional project details"><ul>{project.details.map((item, index) => <li key={index}>{item}</li>)}</ul></Section>}
+      {!!relatedServices.length && <Section title="Related services"><ul>{relatedServices.map((item) => <li key={item.slug}><Link href={`/services/${item.slug}`}>{item.title}</Link></li>)}</ul></Section>}
+
       <Section title="Project photography">
         <ProjectGallery project={project} />
       </Section>
 
-      {(service || project.location || project.status) && (
+      {(service || project.location) && (
         <Section title="Project details" tone="muted">
           <dl className="project-details">
             {service && <div><dt>Primary service</dt><dd><Link href={`/services/${service.slug}`}>{service.title}</Link></dd></div>}
             {project.location && <div><dt>Approximate location</dt><dd>{project.location}</dd></div>}
-            {project.status && <div><dt>Project status</dt><dd>{project.status}</dd></div>}
           </dl>
         </Section>
       )}

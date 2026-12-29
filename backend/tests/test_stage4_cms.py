@@ -90,18 +90,26 @@ def test_admin_service_image_upload_replace_preserve_and_clear(
             == 303
         )
         edit_url = f"/admin/service/edit?pk={service_id}"
-        assert client.get(edit_url).status_code == 200
+        editor = client.get(edit_url)
+        assert editor.status_code == 200
+        assert 'name="overview_heading"' in editor.text
+        assert 'name="cover_image_caption"' in editor.text
+        existing_service = client.get("/api/v1/services").json()[0]
+        assert existing_service["overviewHeading"] == ""
+        assert existing_service["imageCaption"] == ""
         form = {
             "csrftoken": client.cookies["starlette_admin_csrftoken"],
             "slug": "kitchen-renovation",
             "title": "Edited Kitchen Renovation",
             "short_description": "Updated service summary",
-            "description": "Updated service copy",
+            "overview_heading": "Kitchen renovation from design to installation",
+            "description": "First paragraph.\r\n\r\nSecond paragraph.",
             "includes_text": "Planning\nFinishing",
             "capabilities_text": "Cabinetry coordination",
             "expectations_text": "A defined scope",
             "scope_groups": "[]",
             "cover_image_alt": "Kitchen service image",
+            "cover_image_caption": "Original photograph of the completed kitchen.",
             "seo_title": "",
             "seo_description": "",
             "published": "on",
@@ -121,7 +129,10 @@ def test_admin_service_image_upload_replace_preserve_and_clear(
         assert response.status_code == 303, response.text
         service = client.get("/api/v1/services").json()[0]
         assert service["title"] == form["title"]
+        assert service["overviewHeading"] == form["overview_heading"]
+        assert service["description"] == form["description"]
         assert service["imageAlt"] == form["cover_image_alt"]
+        assert service["imageCaption"] == form["cover_image_caption"]
         first_url = service["image"]
         image = client.get(first_url)
         assert image.status_code == 200 and image.headers["content-type"] == "image/webp"
@@ -136,6 +147,7 @@ def test_admin_service_image_upload_replace_preserve_and_clear(
         # Saving text without another upload must preserve the selected image.
         assert client.post(edit_url, data=form, follow_redirects=False).status_code == 303
         assert client.get("/api/v1/services").json()[0]["image"] == first_url
+        form["cover_image_caption"] = "Virtually staged with digital furnishings."
         replaced = client.post(
             edit_url,
             data=form,
@@ -143,12 +155,22 @@ def test_admin_service_image_upload_replace_preserve_and_clear(
             follow_redirects=False,
         )
         assert replaced.status_code == 303, replaced.text
-        replacement_url = client.get("/api/v1/services").json()[0]["image"]
+        service = client.get("/api/v1/services").json()[0]
+        assert service["imageCaption"] == form["cover_image_caption"]
+        replacement_url = service["image"]
         assert replacement_url != first_url
         assert client.get(replacement_url).status_code == 200
+        form["overview_heading"] = ""
+        form["cover_image_caption"] = " "
+        assert client.post(edit_url, data=form, follow_redirects=False).status_code == 303
+        service = client.get("/api/v1/services").json()[0]
+        assert (service["overviewHeading"], service["imageCaption"]) == ("", "")
+        form["cover_image_caption"] = "Caption without a selected photo."
         form["_cover_image-delete"] = "on"
         assert client.post(edit_url, data=form, follow_redirects=False).status_code == 303
-        assert client.get("/api/v1/services").json()[0]["image"] is None
+        service = client.get("/api/v1/services").json()[0]
+        assert service["image"] is None
+        assert service["imageCaption"] == ""
         assert client.get(replacement_url).status_code == 404
         assert client.get(edit_url).status_code == 200
     engine.dispose()

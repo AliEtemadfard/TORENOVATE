@@ -24,6 +24,9 @@ export default async function ServiceDetailPage({ params }: { params: Promise<{ 
   // homepage hero does, without tying Next's image loader to a deployment host.
   const managedImage = Boolean(process.env.CMS_API_URL && /^https?:\/\//.test(service.image ?? ""));
   const expectations = service.expectations ?? [];
+  const paragraphs = service.description.split(/\r\n|\n|\r/).map((text) => text.trim()).filter(Boolean);
+  const overviewHeading = service.overviewHeading?.trim() || `About ${service.title}`;
+  const caption = service.imageCaption?.trim();
 
   return (
     <>
@@ -32,10 +35,21 @@ export default async function ServiceDetailPage({ params }: { params: Promise<{ 
         <p className="lead">{service.shortDescription}</p>
         <div className="button-row"><Link className="button" href={quoteHref({ service: service.slug })}>Request a Quote</Link><Link className="button button--secondary" href={`/projects?service=${encodeURIComponent(service.slug)}`}>Related Projects</Link></div>
       </PageHero>
-      {(service.description || service.image) && <Section>
+      {(paragraphs.length > 0 || service.image) && <Section>
         <div className="service-overview">
-          <div><p className="eyebrow">Service overview</p><h2>A coordinated scope from planning through handover.</h2><p className="lead">{service.description}</p></div>
-          {service.image && <div className="service-visual"><Image src={service.image} alt={(service.imageAlt || service.title).replace(/^Illustrative\s+/i, "")} fill unoptimized={managedImage} sizes="(max-width: 760px) 100vw, 50vw" /></div>}
+          <div>
+            <p className="eyebrow">Service overview</p>
+            <h2>{overviewHeading}</h2>
+            {paragraphs.map((paragraph, index) => <p className="lead" key={index}>{paragraph}</p>)}
+          </div>
+          {service.image && (
+            <figure className="service-photo">
+              <div className="service-visual">
+                <Image src={service.image} alt={(service.imageAlt || service.title).replace(/^Illustrative\s+/i, "")} fill unoptimized={managedImage} sizes="(max-width: 760px) 100vw, 50vw" />
+              </div>
+              {caption && <figcaption>{caption}</figcaption>}
+            </figure>
+          )}
         </div>
       </Section>}
       {service.scopeGroups?.length ? (

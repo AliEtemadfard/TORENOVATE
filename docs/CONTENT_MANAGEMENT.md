@@ -1,9 +1,9 @@
 # Content sources and page consistency
 
-Current behavior: December 9, 2026. This map supersedes older stage/demo notes
+Current as of December 29, 2026. This map supersedes older stage/demo notes
 about fixture fallbacks, image labels, Home SEO, and separate warranty copy.
-No schema migration or new dependency is required. Deploy both applications;
-content edits then appear after refresh without another frontend build.
+Deploy both applications and apply the current database migrations. Content edits
+then appear after refresh without another frontend build.
 
 ## Editing map
 
@@ -15,7 +15,7 @@ content edits then appear after refresh without another frontend build.
 | About Page Management | Headline, intro, body, story, mission, positioning, section/CTA text and SEO | About |
 | About Page Management | Values and professional background | Home and About |
 | About Page Management | Warranty title and terms | Home, About and Process |
-| Services | Name, description, lists, grouped scope, photo/alt, SEO, publication | Home/services cards, detail, footer, project labels/relationships, portfolio filters, quote options and sitemap |
+| Services | Name, description, overview heading, lists, grouped scope, cover photo, alt text, caption, SEO, publication | Home/services cards, detail, footer, project labels/relationships, portfolio filters, quote options and sitemap |
 | Projects / Manage photos | Title, service, summary, description, location, objectives, scope, additional details, visibility, featured flag, related projects/services, images/cover/captions/layout and SEO | Portfolio, details, Home/About featured cards, service/Process projects, quote context and sitemap |
 | Page Contents: services/projects/process/contact/privacy | Headline, introduction, body and SEO | The corresponding page and its metadata |
 | Page Contents: process | Ordered `process` list | Home preview and Process overview/details |
@@ -89,6 +89,17 @@ Owner-written captions and descriptive alternative text remain. Provenance flags
 are preserved internally and do not produce public notices.
 The Hero editor's explicit Restore default image action still selects the default
 background; clearing a service cover hides it rather than selecting a fixture.
+The public service detail page displays its cover photo. The service cards on
+Home and Services show the service name and summary.
+To add text below the image, go to **Services → Edit → Cover photo caption**.
+Describe the actual work or disclose virtual staging, as appropriate for the
+photo. Update the caption when replacing the cover. The **Cover image alt** field
+describes the image for assistive technology. Project gallery photos already
+have their own **Caption** field under **Projects → Manage photos**.
+
+On the same service form, **Service overview heading** sets the heading above
+the long description. Leave it blank for the default based on the service name.
+Start each paragraph in **Service description** on a new line.
 
 Gallery layout now controls visible stages: Final only shows completed photos;
 Before/After omits During; Before/During/After displays available stages in order.

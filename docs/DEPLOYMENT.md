@@ -15,7 +15,8 @@ a host, change DNS, provision TLS, or deploy the application.
 
 The frontend and backend may run on different origins. `CMS_API_URL` is used by
 the Next.js server, while `NEXT_PUBLIC_API_URL` is embedded for browser quote
-submissions. Both must resolve to the same deployed `/api/v1` contract.
+submissions and public CMS media links. Both must reach the same deployed
+`/api/v1` backend. The browser URL must be reachable over HTTPS.
 
 ## Required environment
 
@@ -39,6 +40,7 @@ Frontend:
 | --- | --- |
 | `CMS_API_URL` | Server-accessible backend URL ending in `/api/v1` |
 | `NEXT_PUBLIC_API_URL` | Browser-accessible backend HTTPS URL ending in `/api/v1` |
+| `TORENOVATE_BUILD_SHA` | Full source commit SHA for builds without Git metadata |
 | `SITE_URL` | Exact approved public HTTPS origin, with no path |
 | `SITE_INDEXABLE` | Keep `false` through review; set `true` only at approved launch |
 | `SEO_SERVICE_AREA` | Optional approved regional phrase; leave blank if unconfirmed |
@@ -67,7 +69,8 @@ an access-controlled recovery copy outside the application host.
    ```
 
 4. Confirm the reported head matches the repository head. For this release it is
-   `20261108_06_service_only`.
+   `20261229_07_service_overview`. Apply it before restarting the updated backend
+   and deploy the frontend to display the new service fields.
 
 The catalog initializer creates a missing neutral published About record and
 missing unpublished services. It preserves every existing About record (including
@@ -75,7 +78,7 @@ draft status) and existing service data. Use **About Page Management** to enter
 approved company-specific copy; no new schema migration is required for this editor.
 
 Do not automatically downgrade a production database during code rollback. The
-latest migration removes the redundant Category table and project relationship.
+`20261108_06_service_only` migration removes the redundant Category table and project relationship.
 Its downgrade reconstructs categories from services rather than restoring former
 independent category assignments; older downgrades can delete quote requests.
 Prefer rolling back application code only when it remains compatible;
@@ -178,11 +181,16 @@ restore rehearsal remains a release requirement.
 ## Post-deployment verification
 
 1. Confirm migration head and `/api/v1/health`.
+   Compare the public footer's **Build** value with `git rev-parse --short=12 HEAD`
+   for the release checkout. Hover over the value for the full commit.
 2. Confirm the API returns exactly five canonical published services.
 3. Sign in to `/admin/` over HTTPS and verify logout/session behavior.
 4. Open one Draft secure preview and confirm it is absent from public API, sitemap,
    and media routes.
 5. Verify one approved Published project, its cover, all gallery stages, and media.
+   Verify the homepage hero and a service detail photo as well. If a browser
+   requests a loopback or private host for a CMS photo, check the deployed
+   frontend revision and the value of `NEXT_PUBLIC_API_URL` used during its build.
 6. Submit one clearly labelled internal quote test, confirm one private CMS record,
    then remove it according to the approved retention procedure.
 7. Verify canonical metadata, `robots.txt`, and `sitemap.xml`. Enable

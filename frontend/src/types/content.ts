@@ -3,6 +3,7 @@ export type Service = {
   slug: string;
   title: string;
   shortDescription: string;
+  overviewHeading?: string;
   description: string;
   includes: string[];
   capabilities: string[];
@@ -10,6 +11,7 @@ export type Service = {
   expectations?: string[];
   image?: string;
   imageAlt?: string;
+  imageCaption?: string;
   primary?: boolean;
   seoTitle?: string;
   seoDescription?: string;

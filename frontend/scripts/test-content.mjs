@@ -10,6 +10,27 @@ async function load(path) {
 }
 const { resolveProcessSteps, projectProcess } = await load("../src/lib/process.ts");
 const { normalizeProject } = await load("../src/lib/projects.ts");
+const { createCmsMediaResolver } = await load("../src/lib/cms-media.ts");
+
+test("CMS media uses the browser-facing API while unrelated URLs keep their original host", () => {
+  const internal = "http://127.0.0.1:8000/api/v1";
+  const browser = "https://torenovate.ca/api/v1";
+  const resolve = createCmsMediaResolver(internal, browser);
+
+  assert.equal(resolve(`${internal}/media/pages/hero.webp`), `${browser}/media/pages/hero.webp`);
+  assert.equal(resolve(`${internal}/media/services/cover.webp?v=2`), `${browser}/media/services/cover.webp?v=2`);
+  assert.equal(resolve(`${internal}/services`), `${internal}/services`);
+  assert.equal(resolve("/images/sample.webp"), "/images/sample.webp");
+  assert.equal(resolve("https://images.example.com/api/v1/media/cover.webp"), "https://images.example.com/api/v1/media/cover.webp");
+  assert.equal(createCmsMediaResolver(internal)(`${internal}/media/pages/hero.webp`), `${internal}/media/pages/hero.webp`);
+
+  const project = normalizeProject({
+    slug: "qa",
+    afterImages: [{ label: "Legacy photo", url: `${internal}/media/projects/legacy.webp` }],
+  }, resolve);
+  assert.equal(project.images[0].url, `${browser}/media/projects/legacy.webp`);
+  assert.equal(project.afterImages[0].url, project.images[0].url);
+});
 
 test("managed stages accept any supported length, deletion, and safe legacy input", () => {
   assert.equal(resolveProcessSteps(undefined), projectProcess);

@@ -2,6 +2,7 @@
 // Without it, the original local mock fixtures remain available for prototype review.
 import { projects as mockProjects } from "@/data/projects";
 import { services as mockServices } from "@/data/services";
+import { createCmsMediaResolver } from "@/lib/cms-media";
 import { normalizeProjects } from "@/lib/projects";
 import { cache } from "react";
 import { safeContentLink } from "@/lib/links";
@@ -9,6 +10,7 @@ import { siteOrigin } from "@/lib/seo";
 import type { NormalizedProject, Project, Service } from "@/types/content";
 
 const apiBase = process.env.CMS_API_URL?.trim().replace(/\/$/, "");
+const resolveCmsMediaUrl = createCmsMediaResolver(apiBase, process.env.NEXT_PUBLIC_API_URL?.trim());
 
 export type ManagedCredibility = { title: string; text: string; approved?: boolean };
 export type ManagedReview = {
@@ -87,7 +89,10 @@ export async function getServices(): Promise<Service[]> {
 /** Published CMS records only; sitemap discovery must never use fixture fallbacks. */
 export async function getPublishedServices(): Promise<Service[]> {
   if (!apiBase) return [];
-  return (await apiGet<Service[]>("/services")) ?? [];
+  const services = (await apiGet<Service[]>("/services")) ?? [];
+  return services.map((service) =>
+    service.image ? { ...service, image: resolveCmsMediaUrl(service.image) } : service,
+  );
 }
 
 export async function getService(slug: string): Promise<Service | undefined> {
@@ -95,8 +100,8 @@ export async function getService(slug: string): Promise<Service | undefined> {
 }
 
 export async function getProjects(): Promise<NormalizedProject[]> {
-  const projects = !apiBase ? mockProjects : ((await apiGet<Project[]>("/projects")) ?? []);
-  return normalizeProjects(projects);
+  if (!apiBase) return normalizeProjects(mockProjects);
+  return normalizeProjects((await apiGet<Project[]>("/projects")) ?? [], resolveCmsMediaUrl);
 }
 
 export async function getProject(slug: string): Promise<NormalizedProject | undefined> {
@@ -109,7 +114,16 @@ export async function getProjectsForService(serviceSlug: string): Promise<Normal
 
 export async function getPageContent(key: string): Promise<ManagedPage | null> {
   if (!apiBase) return null;
-  return await apiGet<ManagedPage>(`/pages/${encodeURIComponent(key)}`, true);
+  const page = await apiGet<ManagedPage>(`/pages/${encodeURIComponent(key)}`, true);
+  const hero = page?.structuredData?.hero;
+  if (!page || !hero?.imageUrl) return page;
+  return {
+    ...page,
+    structuredData: {
+      ...page.structuredData,
+      hero: { ...hero, imageUrl: resolveCmsMediaUrl(hero.imageUrl) },
+    },
+  };
 }
 
 export async function resolveContentLink(value?: string): Promise<string | undefined> {

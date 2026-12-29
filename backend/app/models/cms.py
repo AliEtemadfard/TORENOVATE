@@ -56,6 +56,7 @@ class Service(Base):
     slug: Mapped[str] = mapped_column(String(120), unique=True)
     title: Mapped[str] = mapped_column(String(220))
     short_description: Mapped[str] = mapped_column(Text, default="")
+    overview_heading: Mapped[str | None] = mapped_column(Text)
     description: Mapped[str] = mapped_column(Text, default="")
     includes_text: Mapped[str] = mapped_column(Text, default="")
     capabilities_text: Mapped[str] = mapped_column(Text, default="")
@@ -63,6 +64,7 @@ class Service(Base):
     scope_groups: Mapped[list] = mapped_column(JSON, default=list)
     cover_image: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     cover_image_alt: Mapped[str] = mapped_column(String(250), default="")
+    cover_image_caption: Mapped[str | None] = mapped_column(Text)
     # Optional advanced overrides; blank values use automatic SEO templates.
     seo_title: Mapped[str] = mapped_column(String(250), default="")
     seo_description: Mapped[str] = mapped_column(Text, default="")

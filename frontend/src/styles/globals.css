@@ -99,6 +99,8 @@ main:focus { outline: none; }
 .service-card--primary .eyebrow, .service-card--primary h3 a { color: var(--white); }
 .service-card--primary p { max-width: 42rem; color: rgb(255 255 255 / 78%); }
 .service-overview { display: grid; grid-template-columns: minmax(18rem, 0.85fr) minmax(22rem, 1.15fr); gap: clamp(2rem, 7vw, 7rem); align-items: center; }
+.service-photo { margin: 0; min-width: 0; }
+.service-photo figcaption { margin-top: 0.75rem; color: var(--muted-text); font-size: 0.78rem; white-space: pre-line; }
 .service-visual { position: relative; aspect-ratio: 3 / 2; overflow: hidden; background: var(--sand); }
 .service-visual img { object-fit: cover; }
 .scope-groups { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem; margin-bottom: 1.5rem; }
@@ -246,6 +248,7 @@ main:focus { outline: none; }
 .portfolio-empty { max-width: 52rem; border-left: 3px solid var(--olive); background: var(--white); padding: clamp(1.25rem, 3vw, 2rem); }
 .portfolio-empty p:last-child { margin-bottom: 0; }
 .site-footer { border-top: 1px solid var(--deep-blue); background: var(--deep-blue); padding: 4rem 0 3rem; color: var(--white); }
+.site-footer__build { display: block; margin-top: 1.5rem; color: rgb(255 255 255 / 68%); font-size: 0.75rem; }
 .footer-grid { display: grid; grid-template-columns: 1.5fr repeat(4, 1fr); gap: 1.5rem; }
 .brand-link--footer { max-width: 24rem; margin-bottom: 1rem; background: var(--white); padding: 0.55rem; }
 .footer-grid h2 { margin-bottom: 0.65rem; color: var(--white); font-family: Arial, Helvetica, sans-serif; font-size: 0.71rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; }

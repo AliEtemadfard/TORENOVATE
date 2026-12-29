@@ -55,6 +55,14 @@ fields. Without `CMS_API_URL`, local fixtures remain available for layout work.
 React request-scoped memoization shares API responses between metadata, page,
 footer, and other server components without caching them across requests. Editing
 published CMS content appears after refresh without a rebuild.
+CMS requests use `CMS_API_URL` from the Next.js server. When FastAPI returns media
+links on that internal origin, the frontend translates the media path to
+`NEXT_PUBLIC_API_URL` for browsers and social preview metadata. Both API URLs
+must reach the same deployment.
+
+The public footer embeds the frontend Git revision at build time. Builds from
+source exports can use `TORENOVATE_BUILD_SHA` as the revision when Git metadata
+is unavailable. The revision identifies the frontend source used for the build.
 
 Search indexing is an explicit release setting shared by page metadata,
 `robots.txt`, and `sitemap.xml` through `src/lib/indexing.ts`. Local and staging
@@ -200,6 +208,11 @@ tests create projects using only Service. The API returns `serviceTitle` and
 of those same values. Public cards, detail pages, SEO, and filters use Service.
 Legacy `?category=` URLs remain supported, with an explicit `?service=` taking
 precedence. Never infer a second taxonomy from these compatibility names.
+
+`20261229_07_service_overview` adds optional overview headings and cover photo
+captions to existing services. The public service API exposes both fields. The
+detail page uses a service-specific fallback heading and renders saved
+description line breaks as paragraphs. Captions are shown with a cover photo.
 
 Future schema work must continue through Alembic revisions rather than runtime
 table creation.

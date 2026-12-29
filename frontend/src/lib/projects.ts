@@ -48,7 +48,10 @@ export function inferGalleryLayout(images: ProjectImage[]): ProjectGalleryLayout
   return "final-only";
 }
 
-export function normalizeProject(project: Project): NormalizedProject {
+export function normalizeProject(
+  project: Project,
+  resolveImageUrl?: (url: string) => string,
+): NormalizedProject {
   const unifiedImages = Array.isArray(project.images)
     ? project.images.map((image, index) => normalizeImage(image, image.stage ?? "final", index))
     : [
@@ -56,7 +59,9 @@ export function normalizeProject(project: Project): NormalizedProject {
         ...(project.duringImages ?? []).map((image, index) => normalizeImage(image, "during", index)),
         ...(project.afterImages ?? []).map((image, index) => normalizeImage(image, "after", index)),
       ];
-  const images = orderProjectImages(unifiedImages);
+  const images = orderProjectImages(unifiedImages).map((image) =>
+    resolveImageUrl && image.url ? { ...image, url: resolveImageUrl(image.url) } : image,
+  );
 
   return {
     ...project,
@@ -70,8 +75,11 @@ export function normalizeProject(project: Project): NormalizedProject {
   };
 }
 
-export function normalizeProjects(projects: Project[]): NormalizedProject[] {
-  return projects.map(normalizeProject);
+export function normalizeProjects(
+  projects: Project[],
+  resolveImageUrl?: (url: string) => string,
+): NormalizedProject[] {
+  return projects.map((project) => normalizeProject(project, resolveImageUrl));
 }
 
 export function selectProjectCover(project: NormalizedProject): ProjectImage | undefined {

@@ -147,6 +147,11 @@ it from every list, quote selector, relationship, and sitemap, and its route ret
 project URL slugs are fixed after creation to preserve links; their titles remain
 editable. Fixture data is used only when `CMS_API_URL` is absent.
 
+In **Services → Edit**, use **Service overview heading** for the section heading
+and **Cover photo caption** for a visible credit or virtual-staging disclosure.
+Start each paragraph in **Service description** on a new line. Apply Alembic
+migration `20261229_07_service_overview` before restarting the updated backend.
+
 See [the current content management map](docs/CONTENT_MANAGEMENT.md) for all shared
 sources and update behavior. Home SEO/body/awards are editable in Homepage;
 company values/background and warranty are shared from About; Home uses the
@@ -208,6 +213,10 @@ npm run check:routes
 See [docs/architecture.md](docs/architecture.md) for boundaries and decisions.
 See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) for the provider-independent deployment,
 backup, migration, and verification runbook.
+The public footer displays the frontend build's Git revision. Compare it with
+`git rev-parse --short=12 HEAD` before and after deployment. A `-dirty` suffix
+identifies a build from a checkout with uncommitted changes. For source exports
+without Git metadata, provide the full commit as `TORENOVATE_BUILD_SHA` at build time.
 See [docs/INDEXING_DEPLOYMENT.md](docs/INDEXING_DEPLOYMENT.md) for the prepared
 `torenovate.ca` indexing configuration, Search Console setup, and read-only launch
 checks. Development stays noindex. On the production server, use

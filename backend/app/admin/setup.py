@@ -309,7 +309,18 @@ def configure_admin(app: FastAPI, settings: Settings) -> None:
         "slug",
         "title",
         "short_description",
-        "description",
+        StringField(
+            "overview_heading",
+            label="Service overview heading (optional)",
+            help_text="Leave blank to use a heading based on the service name.",
+            exclude_from_list=True,
+        ),
+        TextAreaField(
+            "description",
+            label="Service description",
+            help_text="Start each paragraph on a new line.",
+            rows=9,
+        ),
         TextAreaField("includes_text", label="Scope of work (one item per line)", rows=7),
         TextAreaField(
             "capabilities_text", label="Typical project activities (one per line)", rows=7
@@ -331,6 +342,16 @@ def configure_admin(app: FastAPI, settings: Settings) -> None:
             accept="image/jpeg,image/png,image/webp",
             max_size=MAX_UPLOAD_BYTES,
             thumbnail_size=(480, 320),
+        ),
+        TextAreaField(
+            "cover_image_caption",
+            label="Cover photo caption (optional)",
+            help_text=(
+                "Shown beneath the photo. Describe the real work or identify any virtual staging. "
+                "Update the caption when you replace the photo."
+            ),
+            rows=3,
+            exclude_from_list=True,
         ),
         *seo_override_fields(),
         "published",
